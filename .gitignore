@@ -1,0 +1,13 @@
+# Python y editor
+__pycache__/
+*.pyc
+.vscode/
+
+# Notas de trabajo (no se publican)
+RESULTADOS.md
+IDEAS_MEMORIA.md
+memoria/
+
+# Resultados y propuesta (de momento no se publican)
+results/
+propuesta_highway/
