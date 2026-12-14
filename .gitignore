@@ -10,3 +10,7 @@ IDEAS_MEMORIA.md
 # Salidas pesadas que se pueden regenerar
 results/logs/
 results/models/checkpoints/
+
+# Borradores de la memoria y figuras descartadas (no se publican)
+memoria/memoria_borrador.*
+results/heatmap_gamma_epsilon_min.png
