@@ -1,0 +1,452 @@
+[
+ {
+  "experimento": "final g0.8",
+  "semilla": 0,
+  "copia": 6000,
+  "retorno": 25.46663510098078,
+  "choques %": 16.0,
+  "velocidad": 27.580507053420256,
+  "carril %": 32.133950837192735,
+  "SLOWER %": 14.39258995368721
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 0,
+  "copia": 7000,
+  "retorno": 24.25939994145317,
+  "choques %": 21.0,
+  "velocidad": 27.559839166014314,
+  "carril %": 54.0958852397131,
+  "SLOWER %": 11.740279350698376
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 0,
+  "copia": 8000,
+  "retorno": 26.259437887366083,
+  "choques %": 10.0,
+  "velocidad": 27.942755756459597,
+  "carril %": 38.970588235294116,
+  "SLOWER %": 13.410364145658264
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 1,
+  "copia": 6000,
+  "retorno": 24.405809186032947,
+  "choques %": 18.0,
+  "velocidad": 26.938690635294915,
+  "carril %": 22.82370153621068,
+  "SLOWER %": 24.83540599853694
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 1,
+  "copia": 7000,
+  "retorno": 24.67525599377026,
+  "choques %": 24.0,
+  "velocidad": 28.268789712561514,
+  "carril %": 28.866366366366368,
+  "SLOWER %": 12.012012012012011
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 1,
+  "copia": 8000,
+  "retorno": 25.86192610649086,
+  "choques %": 14.000000000000002,
+  "velocidad": 28.11596595059286,
+  "carril %": 54.44166963967178,
+  "SLOWER %": 10.16767748840528
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 2,
+  "copia": 6000,
+  "retorno": 25.492696019991513,
+  "choques %": 12.0,
+  "velocidad": 27.722981597381708,
+  "carril %": 30.157030692362596,
+  "SLOWER %": 11.670235546038544
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 2,
+  "copia": 7000,
+  "retorno": 25.49005030034306,
+  "choques %": 14.000000000000002,
+  "velocidad": 27.728463170192462,
+  "carril %": 34.13409824309788,
+  "SLOWER %": 16.95948368590893
+ },
+ {
+  "experimento": "final g0.8",
+  "semilla": 2,
+  "copia": 8000,
+  "retorno": 25.395349972348477,
+  "choques %": 22.0,
+  "velocidad": 28.18442788186202,
+  "carril %": 46.15105301379811,
+  "SLOWER %": 9.25925925925926
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 0,
+  "copia": 6000,
+  "retorno": 24.227740698401917,
+  "choques %": 34.0,
+  "velocidad": 28.204039379294823,
+  "carril %": 44.46147949405903,
+  "SLOWER %": 7.090839402069759
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 0,
+  "copia": 7000,
+  "retorno": 24.256489130827816,
+  "choques %": 30.0,
+  "velocidad": 28.51772656352642,
+  "carril %": 38.152299961345186,
+  "SLOWER %": 6.880556629300348
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 0,
+  "copia": 8000,
+  "retorno": 24.509793638949397,
+  "choques %": 27.0,
+  "velocidad": 28.50495091936599,
+  "carril %": 32.302405498281786,
+  "SLOWER %": 7.063764795723559
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 1,
+  "copia": 6000,
+  "retorno": 24.88661457879699,
+  "choques %": 20.0,
+  "velocidad": 27.47596005460793,
+  "carril %": 34.92005813953488,
+  "SLOWER %": 15.588662790697674
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 1,
+  "copia": 7000,
+  "retorno": 23.925199470995075,
+  "choques %": 28.999999999999996,
+  "velocidad": 28.074175992340216,
+  "carril %": 32.703432317778635,
+  "SLOWER %": 12.109525645969919
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 1,
+  "copia": 8000,
+  "retorno": 25.091029078131843,
+  "choques %": 23.0,
+  "velocidad": 28.33158440278446,
+  "carril %": 36.54916512059369,
+  "SLOWER %": 9.461966604823747
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 2,
+  "copia": 6000,
+  "retorno": 24.835988414653404,
+  "choques %": 20.0,
+  "velocidad": 27.769945124746695,
+  "carril %": 49.23413566739606,
+  "SLOWER %": 9.846827133479213
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 2,
+  "copia": 7000,
+  "retorno": 25.60207103866588,
+  "choques %": 19.0,
+  "velocidad": 28.28616953611846,
+  "carril %": 37.87988422575977,
+  "SLOWER %": 8.17655571635311
+ },
+ {
+  "experimento": "ve detras",
+  "semilla": 2,
+  "copia": 8000,
+  "retorno": 25.956849463734855,
+  "choques %": 16.0,
+  "velocidad": 28.396362652223097,
+  "carril %": 37.60286225402505,
+  "SLOWER %": 10.053667262969588
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 0,
+  "copia": 6000,
+  "retorno": 23.060661077839804,
+  "choques %": 3.0,
+  "velocidad": 22.326920608661865,
+  "carril %": 63.43283582089552,
+  "SLOWER %": 20.352781546811396
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 0,
+  "copia": 7000,
+  "retorno": 23.77140103353708,
+  "choques %": 6.0,
+  "velocidad": 23.677081521206983,
+  "carril %": 27.46502900034118,
+  "SLOWER %": 42.81815080177414
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 0,
+  "copia": 8000,
+  "retorno": 23.072818430638485,
+  "choques %": 12.0,
+  "velocidad": 24.44001357807385,
+  "carril %": 42.84184219921457,
+  "SLOWER %": 30.810424848268475
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 1,
+  "copia": 6000,
+  "retorno": 22.764662082732425,
+  "choques %": 5.0,
+  "velocidad": 22.61734260962281,
+  "carril %": 29.98633879781421,
+  "SLOWER %": 43.47677595628415
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 1,
+  "copia": 7000,
+  "retorno": 22.483946811434233,
+  "choques %": 10.0,
+  "velocidad": 23.351758123543743,
+  "carril %": 18.365180467091296,
+  "SLOWER %": 29.86553432413305
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 1,
+  "copia": 8000,
+  "retorno": 23.330747764227453,
+  "choques %": 8.0,
+  "velocidad": 23.33430908471207,
+  "carril %": 50.89102124742975,
+  "SLOWER %": 27.210418094585332
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 2,
+  "copia": 6000,
+  "retorno": 23.2109905752084,
+  "choques %": 24.0,
+  "velocidad": 26.486300717730707,
+  "carril %": 41.974378296910324,
+  "SLOWER %": 10.39939713639789
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 2,
+  "copia": 7000,
+  "retorno": 24.306774906062557,
+  "choques %": 16.0,
+  "velocidad": 26.579992149673863,
+  "carril %": 40.4985549132948,
+  "SLOWER %": 16.329479768786126
+ },
+ {
+  "experimento": "gamma 0.9",
+  "semilla": 2,
+  "copia": 8000,
+  "retorno": 24.281882242184473,
+  "choques %": 16.0,
+  "velocidad": 26.375347376403155,
+  "carril %": 33.83102694828842,
+  "SLOWER %": 17.625637290604516
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 0,
+  "copia": 6000,
+  "retorno": 22.096943953789527,
+  "choques %": 0.0,
+  "velocidad": 21.156980317830648,
+  "carril %": 44.0,
+  "SLOWER %": 43.1
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 0,
+  "copia": 7000,
+  "retorno": 22.514073655703392,
+  "choques %": 0.0,
+  "velocidad": 21.18332318417283,
+  "carril %": 46.0,
+  "SLOWER %": 27.366666666666667
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 0,
+  "copia": 8000,
+  "retorno": 22.037116239478543,
+  "choques %": 2.0,
+  "velocidad": 21.14126938106641,
+  "carril %": 14.96301277740417,
+  "SLOWER %": 18.459986550100876
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 1,
+  "copia": 6000,
+  "retorno": 21.83432575258588,
+  "choques %": 1.0,
+  "velocidad": 21.13501586344988,
+  "carril %": 68.08936312104035,
+  "SLOWER %": 10.703567855951984
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 1,
+  "copia": 7000,
+  "retorno": 22.375251392808362,
+  "choques %": 6.0,
+  "velocidad": 22.026621606339308,
+  "carril %": 66.06164383561644,
+  "SLOWER %": 11.678082191780822
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 1,
+  "copia": 8000,
+  "retorno": 21.916710245370837,
+  "choques %": 1.0,
+  "velocidad": 20.847626453067118,
+  "carril %": 37.307434695244474,
+  "SLOWER %": 56.296048225050235
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 2,
+  "copia": 6000,
+  "retorno": 21.36149240057,
+  "choques %": 7.000000000000001,
+  "velocidad": 21.802418241757778,
+  "carril %": 55.162855162855166,
+  "SLOWER %": 11.781011781011781
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 2,
+  "copia": 7000,
+  "retorno": 22.628823731072462,
+  "choques %": 10.0,
+  "velocidad": 22.25230968117883,
+  "carril %": 13.33791680990031,
+  "SLOWER %": 59.40185630800963
+ },
+ {
+  "experimento": "gamma 0.95",
+  "semilla": 2,
+  "copia": 8000,
+  "retorno": 22.531613433208772,
+  "choques %": 2.0,
+  "velocidad": 21.175288218946925,
+  "carril %": 34.509408602150536,
+  "SLOWER %": 30.577956989247312
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 0,
+  "copia": 6000,
+  "retorno": 20.60474020817729,
+  "choques %": 7.000000000000001,
+  "velocidad": 20.581752818094934,
+  "carril %": 70.059048280653,
+  "SLOWER %": 19.902744008336228
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 0,
+  "copia": 7000,
+  "retorno": 20.99998978092922,
+  "choques %": 3.0,
+  "velocidad": 20.08134614225692,
+  "carril %": 66.54287643484132,
+  "SLOWER %": 28.696826468602296
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 0,
+  "copia": 8000,
+  "retorno": 21.561792323947397,
+  "choques %": 0.0,
+  "velocidad": 20.095023679432007,
+  "carril %": 57.63333333333333,
+  "SLOWER %": 39.03333333333333
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 1,
+  "copia": 6000,
+  "retorno": 20.727705520195173,
+  "choques %": 1.0,
+  "velocidad": 20.27259404999576,
+  "carril %": 66.55473472128945,
+  "SLOWER %": 23.60644728005373
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 1,
+  "copia": 7000,
+  "retorno": 20.89438339727617,
+  "choques %": 2.0,
+  "velocidad": 20.228521448256995,
+  "carril %": 59.24806982208795,
+  "SLOWER %": 36.62302786169856
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 1,
+  "copia": 8000,
+  "retorno": 20.611339055092902,
+  "choques %": 3.0,
+  "velocidad": 20.27462521009214,
+  "carril %": 71.6554054054054,
+  "SLOWER %": 23.783783783783782
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 2,
+  "copia": 6000,
+  "retorno": 20.87228122926516,
+  "choques %": 2.0,
+  "velocidad": 20.245103927920226,
+  "carril %": 69.62537968275396,
+  "SLOWER %": 25.582180222747215
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 2,
+  "copia": 7000,
+  "retorno": 21.326198453198426,
+  "choques %": 1.0,
+  "velocidad": 20.278327356732166,
+  "carril %": 70.31825795644892,
+  "SLOWER %": 17.42043551088777
+ },
+ {
+  "experimento": "gamma 0.99",
+  "semilla": 2,
+  "copia": 8000,
+  "retorno": 21.384008255315347,
+  "choques %": 1.0,
+  "velocidad": 20.16183600760211,
+  "carril %": 72.42536061724253,
+  "SLOWER %": 22.676954042267695
+ }
+]

@@ -1,0 +1,71 @@
+# Configuración de los experimentos, repartida por tema en los ficheros de esta carpeta:
+#   dqn_final.yml        las bases: el DQN final y los hiperparámetros de la práctica
+#   metodos.yml          comparación de métodos (DQN, Double, Dueling, PPO, Q-learning, baselines, SB3)
+#   hiperparametros.yml  barridos de hiperparámetros
+#   recompensa.yml       cambios en la recompensa (reward shaping)
+#   observacion.yml      cambios en lo que ve el agente
+# Cada sección es un experimento o un barrido, y su nombre no se repite entre ficheros. A los scripts
+# se les pasa el nombre de la sección (leen todos los ficheros de configs/):
+#     python highway_train.py batch            (entrenar)
+#     python highway_evaluate.py batch         (evaluar los modelos guardados)
+#     python highway_train.py --lista          (ver todas las secciones)
+#
+# Partes de una sección de entrenamiento:
+#   base:            otra sección de la que parte (coge sus hiperparámetros y su entrenamiento);
+#                    puede estar en otro fichero
+#   hiperparametros: se pasan tal cual al agente (agents/dqn.py, ppo.py o qlearning.py)
+#   entrenamiento:   episodios, episodio en el que epsilon llega al mínimo, cada cuántos episodios
+#                    se guarda una copia del modelo y semillas
+#   experimentos:    uno por línea: su nombre (exp_name) y lo que cambia respecto a lo anterior
+#   evaluacion:      qué copias forman la "fase final" que se evalúa (highway_evaluate.py)
+
+# ----------------------------------------------------------------------------------------------------
+# DQN final del trabajo. Hiperparámetros del ejemplo oficial de HighwayEnv para DQN
+# (scripts/sb3_highway_dqn.py del repositorio Farama-Foundation/HighwayEnv); la exploración (epsilon),
+# que ese ejemplo no fija, es la de la práctica de Q-learning II.
+# Es también la base de casi todos los barridos (clave "base").
+dqn_final:
+  hiperparametros:            # se pasan tal cual al agente (agents/dqn.py, DQNAgent)
+    agent: dqn
+    hidden_layer_sizes: [256, 256]
+    learning_rate: 0.0005
+    batch_size: 32
+    replay_buffer_size: 15000
+    gamma: 0.8
+    target_update_freq: 50    # pasos entre copias de la red Q a la red objetivo
+    epsilon_max: 1.0
+    epsilon_min: 0.01
+    double_dqn: false
+    dueling: false
+
+  entrenamiento:
+    total_episodes: 10000
+    epsilon_min_episode: 250  # epsilon baja de epsilon_max a epsilon_min en los 250 primeros episodios
+    checkpoint_every: 1000    # copia de la red cada 1000 episodios (results/models/checkpoints/)
+    semillas: [0, 1, 2]
+
+  experimentos:
+    - exp_name: oficial HighwayEnv 10000ep
+
+  evaluacion:                 # copias que forman la "fase final" (highway_evaluate.py)
+    copias: [7000, 8000, 9000, 10000]
+
+# ----------------------------------------------------------------------------------------------------
+# Hiperparámetros de la práctica de LunarLander (qlearning_DQN). Fueron los valores por defecto del agente
+# hasta el 30-11; los barridos de esas fechas (redes_grandes, 2000ep y recompensa) los usan como base.
+practica:
+  hiperparametros:
+    agent: dqn
+    hidden_layer_sizes: [64, 64]
+    learning_rate: 0.0005
+    batch_size: 64
+    replay_buffer_size: 50000
+    gamma: 0.99
+    target_update_freq: 250
+    epsilon_max: 1.0
+    epsilon_min: 0.01
+    double_dqn: false
+    dueling: false
+
+  entrenamiento:
+    semillas: [0, 1, 2]

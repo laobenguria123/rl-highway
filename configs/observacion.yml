@@ -1,0 +1,33 @@
+# Cambios en lo que ve el agente (la observación). Se aplican también al test: la red tiene que ver lo
+# mismo al entrenar y al probarla.
+
+# ----------------------------------------------------------------------------------------------------
+# 04-12. Que la observación incluya los coches de detrás (see_behind). Por defecto solo entra uno de detrás
+# si está a menos de 10 m. Se aplica también al test: la red tiene que ver lo mismo. Se compara con las
+# copias 6000-8000 del DQN final.
+ve_detras:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: ve detras 8000ep, see_behind: true}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]
+
+# ----------------------------------------------------------------------------------------------------
+# 08-12. Más coches en la observación (vehicles_count cuenta al agente: 7 = él y 6 más), con y sin see_behind.
+6_coches:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: ve detras 6 coches 8000ep, see_behind: true, vehicles_count: 7}
+    - {exp_name: 6 coches 8000ep, vehicles_count: 7}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]

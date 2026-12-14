@@ -16,7 +16,9 @@ import os
 import gymnasium as gym
 import pygame
 import highway_env  # registra los entornos de highway en gymnasium
+import torch
 from agents.dqn import DQNAgent
+from agents.ppo import PPOAgent
 from highway_baselines import print_summary
 from highway_train import observation_settings
 
@@ -68,19 +70,27 @@ class RenderSpeed(gym.Wrapper):
         return result
 
 
-def test_dqn(model_filename, total_episodes=15, render=True, speed=2, first_seed=0, see_behind=False):
+def test_dqn(model_filename, total_episodes=15, render=True, speed=2, first_seed=0, see_behind=False,
+             vehicles_count=None):
     # con render=True se abre la ventana; con render=False va mucho más rápido (para muchos episodios)
     # speed: 1 = velocidad real (30 s por episodio), 2 = el doble de rápido, etc.
-    # see_behind: la misma observación con la que se entrenó el modelo (ver observation_settings)
+    # see_behind y vehicles_count: la misma observación con la que se entrenó el modelo (ver observation_settings).
+    # vehicles_count=None: se deduce del tamaño de la primera capa de la red (5 datos por coche)
+    if vehicles_count is None:
+        weights = torch.load(model_filename)
+        first_layer = [v for k, v in weights.items() if k.endswith('_net') and isinstance(v, dict)][0]
+        vehicles_count = list(first_layer.values())[0].shape[1] // 5
     environment = gym.make("highway-fast-v0", render_mode="human" if render else None,
-                           config={"real_time_rendering": True, **observation_settings(see_behind)})
+                           config={"real_time_rendering": True, **observation_settings(see_behind, vehicles_count)})
     if render:
         environment = RenderSpeed(environment, speed)
-    agent = DQNAgent(environment=environment)
+    # los modelos de PPO guardan 'algorithm': 'ppo' (los de DQN no guardan la clave)
+    is_ppo = torch.load(model_filename).get('algorithm') == 'ppo'
+    agent = PPOAgent(environment=environment) if is_ppo else DQNAgent(environment=environment)
     agent.read_model(filename=model_filename)
     model_name = os.path.basename(model_filename)
-    print(f"Modelo: {model_name} | red {agent.hidden_layer_sizes} | {'Dueling' if agent.dueling else 'red Q normal'}"
-          f" | {'ve detrás' if see_behind else 'solo 10 m hacia atrás'}")
+    print(f"Modelo: {model_name} | red {agent.hidden_layer_sizes} | {'PPO' if is_ppo else ('Dueling' if agent.dueling else 'red Q normal')}"
+          f" | {'ve detrás' if see_behind else 'solo 10 m hacia atrás'} | {vehicles_count} coches (con el suyo)")
     # el episodio i usa la semilla first_seed + i. Con first_seed = 0, los primeros episodios son el mismo
     # tráfico que el test final; con otro valor (p. ej. 500), tráfico que el agente no se ha examinado nunca
     results = agent.test(total_episodes=total_episodes, first_seed=first_seed)

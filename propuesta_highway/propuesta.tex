@@ -1,0 +1,56 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlist[itemize]{label=\textbullet}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+
+{\large\textbf{Propuesta de tema -- Trabajo de aprendizaje por refuerzo}}\\
+Introducción a la Inteligencia Artificial · UMH · 2026/27\\
+Marcos Samuel Lao
+
+\medskip
+\textbf{Entorno.} \texttt{highway-fast-v0} de la librería \textbf{HighwayEnv} (ecosistema Farama, API de Gymnasium).
+El agente conduce un vehículo por una autopista de varios carriles con tráfico y debe circular
+rápido sin colisionar. Sustituye a la propuesta inicial con Acrobot-v1, cuyo código (DQN y Double DQN)
+se reutiliza.
+
+\textbf{Formulación como MDP.}
+\begin{itemize}
+  \item \textbf{Estados:} observación cinemática de los vehículos más cercanos (presencia, posición
+        y velocidad relativas al ego-vehículo): vector continuo.
+  \item \textbf{Acciones (5, discretas):} cambiar al carril izquierdo, mantener, cambiar al carril
+        derecho, acelerar, frenar.
+  \item \textbf{Recompensa:} premia la velocidad alta y circular por el carril derecho; penaliza la colisión.
+  \item \textbf{Fin de episodio:} terminación por colisión; truncamiento al agotar la duración fija del episodio.
+  \item \textbf{Descuento:} $\gamma = 0{,}8$ como punto de partida (horizonte corto, habitual en este
+        entorno); se revisará con el barrido.
+\end{itemize}
+
+\textbf{Métodos} (programados por mí, sin Stable-Baselines3):
+\begin{itemize}
+  \item \textbf{Baselines:} agente aleatorio y política fija (mantener carril y velocidad).
+  \item \textbf{DQN} (visto en clase) y \textbf{Double DQN} (van Hasselt et al., 2016).
+  \item \textbf{Dueling DQN} (Wang et al., 2016), como método no visto en clase.
+\end{itemize}
+
+\textbf{Experimentos.} Varias semillas por método; barrido de la tasa de aprendizaje y de la frecuencia
+de actualización de la red objetivo (5 valores cada uno); evaluación voraz ($\varepsilon=0$) separada
+del entrenamiento. Métricas: retorno, tasa de colisión, velocidad media y pasos hasta un umbral.
+Ampliaciones: \emph{ablation} de DQN (sin memoria de repetición / sin red objetivo),
+\emph{reward shaping} (peso de la colisión frente a la velocidad: conducción prudente frente a agresiva)
+y comparación con el DQN de Stable-Baselines3 como referencia.
+
+\textbf{Coste y hardware.} \textbf{CPU+}. Desarrollo y pruebas cortas en un portátil
+(Intel i5-13420H, 16\,GB RAM, sin GPU); los entrenamientos largos, en un PC de sobremesa más potente.
+
+\end{document}

@@ -1,10 +1,8 @@
 """
 Figuras del borrador de la memoria (memoria/figuras/), a partir de los resultados guardados.
-  1. fig1_barrido.png: barrido gamma x epsilon_min (DQN con los hiperparámetros de la práctica, 500 ep,
-     3 semillas). Tres mapas con escalas fijas: retorno (0-30), velocidad (20-30 m/s) y choques (0-100 %).
-  2. fig2_curvas_10000ep.png: test inline (retorno y choques) de DQN, Dueling y Double + Dueling con
+  1. fig2_curvas_10000ep.png: test inline (retorno y choques) de DQN, Dueling y Double + Dueling con
      10000 episodios (3 semillas): media móvil de 10 tests (500 episodios) y banda entre semillas.
-  3. fig3_generalizacion.png: el Dueling de highway probado sin reentrenar en merge y roundabout,
+  2. fig3_generalizacion.png: el Dueling de highway probado sin reentrenar en merge y roundabout,
      frente a las políticas aleatoria y fija (results/generalizacion/otros_escenarios.json).
 Uso: python plot_memoria.py
 """
@@ -13,13 +11,11 @@ import json
 import os
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 
 OUT = "memoria/figuras"
 # colores: paleta categórica validada (orden fijo) y tinta neutra para ejes, textos y referencias
 BLUE, ORANGE, AQUA = '#2a78d6', '#eb6834', '#1baf7a'
 INK, INK2, MUTED, GRID = '#0b0b0b', '#52514e', '#898781', '#e1e0d9'
-BLUES = LinearSegmentedColormap.from_list('azules', ['#cde2fb', '#86b6ef', '#2a78d6', '#184f95', '#0d366b'])
 
 plt.rcParams.update({'font.size': 9, 'axes.edgecolor': '#c3c2b7', 'axes.labelcolor': INK2,
                      'xtick.color': INK2, 'ytick.color': INK2, 'axes.titlesize': 10,
@@ -34,39 +30,6 @@ def load_runs(exp_name):
         if run.get('exp_name') == exp_name:
             runs.append(run)
     return sorted(runs, key=lambda r: r['params'].get('seed', 0))
-
-
-def fig_barrido():
-    cells = {}
-    for filename in glob.glob("results/train/*eps_min*.json"):
-        with open(filename, encoding='utf-8') as f:
-            run = json.load(f)
-        h, test = run['hyperparameters'], run['test']
-        cells.setdefault((h['gamma'], h['epsilon_min']), []).append(
-            (np.mean(test['total_reward']), np.mean(test['mean_speed']), 100 * np.mean(test['crashed'])))
-    gammas = sorted({g for g, _ in cells}, reverse=True)
-    eps = sorted({e for _, e in cells})
-    panels = [('Retorno (máx. ≈ 30)', 0, (0, 30), '{:.1f}'), ('Velocidad (m/s)', 1, (20, 30), '{:.1f}'),
-              ('Choques (%)', 2, (0, 100), '{:.0f} %')]
-    fig, axes = plt.subplots(1, 3, figsize=(10, 3.4))
-    for ax, (title, k, (vmin, vmax), fmt) in zip(axes, panels):
-        m = np.array([[np.mean([s[k] for s in cells[(g, e)]]) for e in eps] for g in gammas])
-        im = ax.imshow(m, cmap=BLUES, vmin=vmin, vmax=vmax, aspect='auto')
-        for i in range(len(gammas)):
-            for j in range(len(eps)):
-                dark = (m[i, j] - vmin) / (vmax - vmin) > 0.55
-                ax.text(j, i, fmt.format(m[i, j]), ha='center', va='center', fontsize=8.5,
-                        color='white' if dark else INK)
-        ax.set_xticks(range(len(eps)), labels=[str(e) for e in eps])
-        ax.set_yticks(range(len(gammas)), labels=[str(g) for g in gammas])
-        ax.set_xlabel('ε mínimo')
-        ax.set_title(title, loc='left', color=INK)
-        ax.spines[:].set_visible(False)
-        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03).outline.set_visible(False)
-    axes[0].set_ylabel('γ')
-    fig.tight_layout()
-    fig.savefig(f"{OUT}/fig1_barrido.png", dpi=200)
-    plt.close(fig)
 
 
 def moving_average(x, w=10):
@@ -137,7 +100,6 @@ def fig_generalizacion():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    fig_barrido()
     fig_curvas()
     fig_generalizacion()
     print(f"Figuras guardadas en {OUT}/")

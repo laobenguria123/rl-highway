@@ -7,6 +7,7 @@
       - en la tabla por entrenamiento, el test final (retorno, choques, velocidad),
       - una sola gráfica: el retorno de los tests inline, una curva por experimento (media de sus semillas).
     Se guarda en results/highway_DQN_experiments.html y se abre en el navegador.
+    Uso: python plot_results_html.py
 """
 import glob
 import json
@@ -25,7 +26,7 @@ def load_runs():
     for filename in sorted(glob.glob("results/train/*.json")):
         with open(filename) as f:
             data = json.load(f)
-        # los primeros entrenamientos (antes de highway_train_multi.py) no guardaban exp_name
+        # los primeros entrenamientos (antes de entrenar varios a la vez) no guardaban exp_name
         data.setdefault('exp_name', 'DQN base')
         # ni todos los hiperparámetros: se reconstruyen creando un agente con sus params.
         # Se entrenaron cuando los valores por defecto eran los de la práctica (PRACTICA_PARAMS)

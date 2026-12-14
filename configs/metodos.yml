@@ -1,0 +1,153 @@
+# Comparación de métodos: DQN, Double DQN y Dueling DQN, PPO propio, Q-learning tabular,
+# baselines y las implementaciones de Stable-Baselines3. En orden de fecha.
+
+# ----------------------------------------------------------------------------------------------------
+# 01-12. DQN, Double DQN y Dueling DQN con los hiperparámetros oficiales, 1000 episodios, 5 semillas.
+# Las semillas 0-2 de "oficial HighwayEnv" están en la sección redes_grandes (misma configuración).
+double_dueling_1000ep:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 1000
+    checkpoint_every: 0
+    semillas: [0, 1, 2, 3, 4]
+
+  experimentos:
+    - {exp_name: oficial HighwayEnv, semillas: [3, 4]}
+    - {exp_name: Double DQN, double_dqn: true}
+    - {exp_name: Dueling DQN, dueling: true}
+
+# ----------------------------------------------------------------------------------------------------
+# 01-12. Los tres métodos con 3000 episodios, 5 semillas.
+3000ep:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 3000
+    checkpoint_every: 0
+    semillas: [0, 1, 2, 3, 4]
+
+  experimentos:
+    - {exp_name: oficial HighwayEnv 3000ep}
+    - {exp_name: Double DQN 3000ep, double_dqn: true}
+    - {exp_name: Dueling DQN 3000ep, dueling: true}
+
+# ----------------------------------------------------------------------------------------------------
+# 01-12. DQN, Dueling y Double + Dueling con 10000 episodios. El primero es el DQN final (sección dqn_final).
+10000ep:
+  base: dqn_final
+
+  experimentos:
+    - {exp_name: oficial HighwayEnv 10000ep}
+    - {exp_name: Dueling DQN 10000ep, dueling: true}
+    - {exp_name: Double Dueling DQN 10000ep, double_dqn: true, dueling: true}
+
+  evaluacion:
+    copias: [7000, 8000, 9000, 10000]
+
+# ----------------------------------------------------------------------------------------------------
+# 05-12. PPO programado por nosotros (agents/ppo.py): configuración oficial de HighwayEnv (20000 pasos),
+# el mismo presupuesto que el DQN final (~265000 pasos) y con los dos trucos de estabilidad de SB3.
+ppo:
+  hiperparametros:
+    agent: ppo
+    hidden_layer_sizes: [256, 256]
+    learning_rate: 0.0005
+    gamma: 0.8
+    n_steps: 768              # pasos por lote
+    minibatch_size: 64
+    n_epochs: 10
+    clip_epsilon: 0.2
+    lam: 0.95                 # lambda de GAE
+    normalize_advantages: false
+    max_grad_norm: 0          # 0 = sin recorte
+
+  entrenamiento:
+    total_episodes: 100000    # solo un tope: manda total_timesteps
+    checkpoint_every: 0
+    semillas: [0, 1, 2]
+
+  experimentos:
+    - {exp_name: PPO oficial 20000 pasos, total_timesteps: 20000}
+    - {exp_name: PPO 265000 pasos, total_timesteps: 265000, checkpoint_every: 1000}
+    - {exp_name: PPO trucos SB3 265000 pasos, total_timesteps: 265000, checkpoint_every: 1000,
+       normalize_advantages: true, max_grad_norm: 0.5}
+
+# ----------------------------------------------------------------------------------------------------
+# 11-12. Q-learning tabular con el estado discretizado (agents/qlearning.py), baseline del DQN.
+# Mismos episodios, exploración y gamma que el DQN final. q_init no se fija: por defecto 1 / (1 - gamma).
+qlearning:
+  hiperparametros:
+    agent: qlearning
+    alpha: 0.1
+    gamma: 0.8
+    epsilon_max: 1.0
+    epsilon_min: 0.01
+
+  entrenamiento:
+    total_episodes: 10000
+    epsilon_min_episode: 250
+    checkpoint_every: 1000
+    semillas: [0, 1, 2]
+
+  experimentos:
+    - exp_name: qlearning discreto 10000ep
+
+  evaluacion:
+    copias: [7000, 8000, 9000, 10000]
+
+# ----------------------------------------------------------------------------------------------------
+# Baselines (no aprenden): política aleatoria y política fija (siempre IDLE).
+# Mismo test que los agentes: un episodio por semilla 0, 1, 2..., recompensa original.
+baselines:
+  episodios: 100
+  humano:
+    episodios: 20             # python highway_baselines.py --humano
+
+# ----------------------------------------------------------------------------------------------------
+# DQN de Stable-Baselines3 con la configuración oficial de HighwayEnv (scripts/sb3_highway_dqn.py),
+# para comprobar nuestro DQN. Se entrena 10000 EPISODIOS, como el DQN final; SB3 cuenta pasos, así que
+# max_timesteps es solo un tope y se para por episodios. exploration_fraction = 0.1 * 265000 / 1000000:
+# epsilon llega a 0.05 a los 26500 pasos, el 10 % de los ~265000 pasos de 10000 episodios.
+sb3_dqn:
+  algoritmo: DQN
+  exp_name: DQN SB3 oficial 10000ep
+  semillas: [0, 1, 2]
+  procesos: 3                 # semillas a la vez
+  hilos_torch: 2
+  n_envs: 1
+  semilla_entorno: 1000       # el entorno de la semilla s usa semilla_entorno + paso_semilla * s
+  paso_semilla: 1
+  total_episodes: 10000
+  max_timesteps: 1000000
+  hiperparametros:            # se pasan tal cual a stable_baselines3.DQN
+    policy_kwargs: {net_arch: [256, 256]}
+    learning_rate: 0.0005
+    buffer_size: 15000
+    learning_starts: 200
+    batch_size: 32
+    gamma: 0.8
+    train_freq: 1
+    gradient_steps: 1
+    target_update_interval: 50
+    exploration_fraction: 0.0265
+
+# ----------------------------------------------------------------------------------------------------
+# PPO de Stable-Baselines3 con la configuración oficial de HighwayEnv (scripts/sb3_highway_ppo.py):
+# 6 entornos en paralelo, n_steps = 64 * 12 / 6 = 128, 20000 pasos en total.
+sb3_ppo:
+  algoritmo: PPO
+  exp_name: PPO SB3 oficial
+  semillas: [0, 1, 2]
+  procesos: 1                 # una semilla detrás de otra (cada una ya usa 6 procesos)
+  n_envs: 6
+  semilla_entorno: 1000
+  paso_semilla: 10
+  total_timesteps: 20000
+  hiperparametros:            # se pasan tal cual a stable_baselines3.PPO
+    policy_kwargs: {net_arch: {pi: [256, 256], vf: [256, 256]}}
+    n_steps: 128
+    batch_size: 64
+    n_epochs: 10
+    learning_rate: 0.0005
+    gamma: 0.8

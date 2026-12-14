@@ -1,49 +1,130 @@
 # Aprendizaje por refuerzo en highway-fast-v0
 
-Trabajo de aprendizaje por refuerzo de Inteligencia Artificial (UMH, curso 2026/27).
+Trabajo de Introducción a la Inteligencia Artificial (UMH, curso 2026/27).
 
-Entrenamos un agente que conduce por una autopista de 3 carriles con tráfico ([HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv), entorno `highway-fast-v0`). En cada paso elige una de 5 acciones (cambiar al carril de la izquierda, mantenerse, cambiar al de la derecha, acelerar o frenar). La recompensa premia ir rápido y por el carril derecho; si choca, el episodio se acaba.
+Un agente aprende a conducir por una autopista de tres carriles con tráfico (`highway-fast-v0`, de [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv)): tiene que ir rápido sin chocar. Se comparan varios métodos programados desde cero con PyTorch:
 
-Usamos DQN implementado con PyTorch, siguiendo la estructura de la práctica de Q-learning II. También probamos Double DQN y Dueling DQN.
+- **DQN**, con las variantes **Double DQN** y **Dueling DQN** (`agents/dqn.py`).
+- **PPO** (`agents/ppo.py`).
+- **Q-learning tabular** con el estado discretizado (`agents/qlearning.py`).
+- **Baselines**: política aleatoria, política fija (siempre IDLE) y conductor humano.
+
+Como referencia, también se entrenan el DQN y el PPO de Stable-Baselines3 con la configuración oficial de HighwayEnv.
 
 ## Instalación
 
+Python 3.12, en un entorno virtual nuevo:
+
 ```
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-(Python 3.12, torch en versión CPU.)
+`requirements.txt` lleva las versiones exactas. Se ha entrenado solo con CPU (portátil de 8 núcleos y 16 GB de RAM). Si pip no encuentra `torch==2.15.0+cpu`, se instala desde el índice de PyTorch: `pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu`.
 
-## Uso
+## Estructura
 
 ```
-python ver_entorno.py              # ver el entorno con un agente aleatorio
-python highway_baselines.py        # agentes de referencia (aleatorio y siempre la misma acción)
-python highway_train.py            # entrenar un agente
-python highway_train_multi.py      # varios entrenamientos en paralelo (experimentos en set_experiments())
-python highway_test.py             # ver conducir un modelo guardado (pregunta cuál)
-python highway_test.py -n 100 --sin-ventana   # test de 100 episodios sin ventana
+configs/             la configuración de todos los experimentos (YAML), repartida por tema
+  dqn_final.yml        el DQN final y los hiperparámetros de la práctica (las bases)
+  metodos.yml          DQN, Double, Dueling, PPO, Q-learning, baselines y Stable-Baselines3
+  hiperparametros.yml  barridos de γ, minilote, tasa de aprendizaje, red objetivo...
+  recompensa.yml       cambios en la recompensa
+  observacion.yml      cambios en lo que ve el agente
+agents/              los agentes: dqn.py, ppo.py, qlearning.py
+highway_train.py     entrena los experimentos de una sección de configs/
+highway_evaluate.py  evalúa los modelos guardados (política voraz, 100 episodios)
+highway_test.py      ver conducir a un modelo en una ventana
+highway_baselines.py baselines aleatorio, fijo y humano
+highway_sb3.py       DQN y PPO de Stable-Baselines3, como referencia
+plot_memoria.py      figuras de la memoria (memoria/figuras/)
+plot_results_html.py página web con todos los entrenamientos
+memoria/             borrador de la memoria y sus figuras
+results/             resultados en crudo (.json), modelos y análisis
 ```
 
-## Archivos
+## Configuración de los experimentos
 
-- `agents/dqn.py`: el agente (DQN, Double DQN y Dueling DQN).
-- `highway_train.py`, `highway_train_multi.py`: entrenamiento.
-- `highway_test.py`: test de un modelo guardado.
-- `highway_baselines.py`, `highway_human.py`: agentes de referencia (también conduciendo nosotros con el teclado).
-- `highway_scenarios.py`: prueba en otros escenarios (merge y roundabout) sin reentrenar.
-- `plot_*.py`: figuras.
+Ningún hiperparámetro está escrito en el código: todo está en los ficheros de `configs/`, repartidos por tema, con una sección por experimento o barrido. Un barrido parte de otra sección (`base`, puede estar en otro fichero) y solo escribe lo que cambia. Por ejemplo, el del tamaño del minilote (`configs/hiperparametros.yml`):
 
-## Resultados (por ahora)
+```yaml
+batch:
+  base: dqn_final
 
-Test de 100 episodios con la recompensa original del entorno, media de 3 semillas:
+  entrenamiento:
+    total_episodes: 8000
 
-| Agente | Retorno | Choques | Velocidad media |
-|---|---|---|---|
-| Aleatorio | 8,0 | 96 % | – |
-| Siempre frenar (SLOWER) | 21,2 | 1 % | 20 m/s |
-| DQN, 10 000 episodios | 25,7 | 16 % | 28 m/s |
+  experimentos:
+    - {exp_name: batch 128 8000ep, batch_size: 128}
+    - {exp_name: batch 64 8000ep, batch_size: 64}
+    - {exp_name: batch 16 8000ep, batch_size: 16}
 
-Con 10 000 episodios, DQN, Dueling y Double + Dueling acaban prácticamente igual, así que nos quedamos con DQN. El agente aprende a ir rápido aunque eso le cueste chocar de vez en cuando. Hemos intentado que fuera más prudente (castigando más los choques, subiendo γ o dejándole ver los coches que vienen por detrás), pero lo único que consigue es ir más despacio, no esquivar mejor.
+  evaluacion:
+    copias: [6000, 7000, 8000]
+```
 
-El trabajo sigue en marcha.
+Partes de una sección:
+
+- `hiperparametros`: se pasan tal cual al agente.
+- `entrenamiento`: número de episodios, episodio en el que ε llega al mínimo (`epsilon_min_episode`), cada cuántos episodios se guarda una copia del modelo y semillas.
+- `experimentos`: un diccionario por experimento, con su nombre y lo que cambia. Puede cambiar también lo del entrenamiento.
+- `evaluacion`: qué copias forman la "fase final" que se evalúa.
+
+## Reproducir los experimentos
+
+Todos los comandos se ejecutan desde la carpeta del repositorio. A los de entrenar y evaluar se les pasa el nombre de la sección (los scripts leen todos los ficheros de `configs/`).
+
+```
+python highway_train.py --lista                   # las secciones que hay
+python highway_baselines.py                       # baselines aleatorio y fijo
+python highway_train.py dqn_final                 # DQN final, 3 semillas
+python highway_evaluate.py dqn_final              # evaluación de la fase final
+python highway_train.py batch -p 9                # un barrido, 9 entrenamientos a la vez
+python highway_evaluate.py batch --curva          # todas las copias, no solo la fase final
+python highway_sb3.py sb3_dqn                     # DQN de Stable-Baselines3
+python plot_memoria.py                            # figuras de la memoria
+python plot_results_html.py                       # página con todos los entrenamientos
+python highway_test.py oficial_HighwayEnv_10000ep # verlo conducir
+```
+
+Cada entrenamiento guarda en `results/`:
+
+- el modelo final (`models/`) y sus copias intermedias (`models/checkpoints/`);
+- un `.json` con todo lo medido durante el entrenamiento y el test final, y su figura (`train/`);
+- el log (`logs/`).
+
+La evaluación guarda sus resultados en `results/analisis/<sección>.json`.
+
+**Semillas.** Cada entrenamiento fija las de NumPy y PyTorch con su semilla (`seed`). El tráfico de entrenamiento usa las semillas 1000 + `seed` y el de test, siempre las 0-99, las mismas para todos los métodos y baselines.
+
+**Evaluación.** Siempre con la política voraz (ε = 0) y la recompensa original del entorno, aunque el agente se entrenara con otra.
+
+**Tiempo.** En el portátil, un entrenamiento de 10 000 episodios tarda unas 3 h. Lo que cuesta es simular el entorno, no la red.
+
+## Barridos
+
+| Fichero | Sección | Qué se prueba |
+|---|---|---|
+| metodos | double_dueling_1000ep | DQN, Double DQN y Dueling DQN, 1000 episodios, 5 semillas |
+| metodos | 3000ep | lo mismo con 3000 episodios |
+| metodos | 10000ep | DQN, Dueling y Double + Dueling con 10 000 episodios |
+| metodos | ppo | PPO propio |
+| metodos | qlearning | Q-learning tabular (baseline del DQN) |
+| metodos | sb3_dqn, sb3_ppo | DQN y PPO de Stable-Baselines3 |
+| hiperparametros | redes_grandes | configuración oficial de HighwayEnv y redes más grandes |
+| hiperparametros | 2000ep | más episodios y más exploración |
+| hiperparametros | gamma | factor de descuento γ: 0,8 (DQN final), 0,85, 0,9, 0,95, 0,99 |
+| hiperparametros | 20000ep | 20 000 episodios |
+| hiperparametros | batch | tamaño del minilote |
+| hiperparametros | learning_rate_target | tasa de aprendizaje y frecuencia de copia de la red objetivo |
+| recompensa | recompensa | pesos de la recompensa |
+| recompensa | carril | penalización por cambiar de carril |
+| recompensa | choque | castigo extra al chocar |
+| recompensa | gamma_velocidad | γ alto × más peso a la velocidad |
+| observacion | ve_detras | ver los coches de detrás |
+| observacion | 6_coches | más coches en la observación |
+
+## Uso de IA
+
+Declarado en la memoria.

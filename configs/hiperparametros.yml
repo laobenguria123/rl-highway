@@ -1,0 +1,117 @@
+# Barridos de hiperparámetros del DQN (uno cada vez; el valor del DQN final no se reentrena).
+
+# ----------------------------------------------------------------------------------------------------
+# 28-11. La configuración oficial de HighwayEnv para DQN y redes más grandes con gamma 0.8. 1000 episodios.
+redes_grandes:
+  base: practica
+
+  entrenamiento:
+    total_episodes: 1000
+    epsilon_min_episode: 250
+
+  experimentos:
+    - exp_name: oficial HighwayEnv
+      hidden_layer_sizes: [256, 256]
+      learning_rate: 0.0005
+      replay_buffer_size: 15000
+      batch_size: 32
+      gamma: 0.8
+      target_update_freq: 50
+    - {exp_name: red 200x200 gamma 0.8, hidden_layer_sizes: [200, 200], gamma: 0.8}
+    - {exp_name: red 200x200x200 gamma 0.8, hidden_layer_sizes: [200, 200, 200], gamma: 0.8}
+
+# ----------------------------------------------------------------------------------------------------
+# 29-11. Los dos mejores de 02 con 2000 episodios. "explora mas": epsilon llega al mínimo en el ep 500.
+2000ep:
+  base: practica
+
+  entrenamiento:
+    total_episodes: 2000
+    epsilon_min_episode: 250
+
+  experimentos:
+    - exp_name: oficial HighwayEnv 2000ep
+      hidden_layer_sizes: [256, 256]
+      learning_rate: 0.0005
+      replay_buffer_size: 15000
+      batch_size: 32
+      gamma: 0.8
+      target_update_freq: 50
+    - {exp_name: red 200x200 gamma 0.8 2000ep, hidden_layer_sizes: [200, 200], gamma: 0.8}
+    - {exp_name: red 200x200 gamma 0.8 2000ep explora mas, hidden_layer_sizes: [200, 200], gamma: 0.8,
+       epsilon_min_episode: 500}
+
+# ----------------------------------------------------------------------------------------------------
+# 04-12 y 08-12. Factor de descuento gamma: 5 valores con el del DQN final (0.8, que no se reentrena: se
+# usan sus copias). gamma 0.85 se entrenó con 10000 episodios, como el DQN final; los demás, con 8000.
+# Se comparan todos en las mismas copias (6000-8000), que llevan el mismo entrenamiento (epsilon mínimo
+# en el ep 250 en todos).
+gamma:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: gamma 0.85 10000ep, gamma: 0.85, total_episodes: 10000}
+    - {exp_name: gamma 0.9 8000ep, gamma: 0.9}
+    - {exp_name: gamma 0.95 8000ep, gamma: 0.95}
+    - {exp_name: gamma 0.99 8000ep, gamma: 0.99}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]
+
+# ----------------------------------------------------------------------------------------------------
+# 08-12 (tarde). ¿Mejoran con el doble de episodios? El DQN final y los de 6 coches (sección 6_coches).
+20000ep:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 20000
+    checkpoint_every: 2000
+
+  experimentos:
+    - {exp_name: oficial HighwayEnv 20000ep}
+    - {exp_name: 6 coches 20000ep, vehicles_count: 7}
+    - {exp_name: ve detras 6 coches 20000ep, see_behind: true, vehicles_count: 7}
+
+  evaluacion:
+    copias: [14000, 16000, 18000, 20000]
+
+# ----------------------------------------------------------------------------------------------------
+# 11-12. Tamaño del minilote. El 32 es el DQN final (se compara con sus copias 6000-8000).
+batch:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: batch 128 8000ep, batch_size: 128}
+    - {exp_name: batch 64 8000ep, batch_size: 64}
+    - {exp_name: batch 16 8000ep, batch_size: 16}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]
+
+# ----------------------------------------------------------------------------------------------------
+# 12-12. Tasa de aprendizaje y frecuencia de copia de la red objetivo, 5 valores cada uno (el del DQN
+# final, 0.0005 y 50, en el centro). Se cambia uno cada vez; se compara con las copias 6000-8000 del DQN final.
+learning_rate_target:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: lr 0.0001 8000ep, learning_rate: 0.0001}
+    - {exp_name: lr 0.00025 8000ep, learning_rate: 0.00025}
+    - {exp_name: lr 0.001 8000ep, learning_rate: 0.001}
+    - {exp_name: lr 0.002 8000ep, learning_rate: 0.002}
+    - {exp_name: target 10 8000ep, target_update_freq: 10}
+    - {exp_name: target 25 8000ep, target_update_freq: 25}
+    - {exp_name: target 100 8000ep, target_update_freq: 100}
+    - {exp_name: target 250 8000ep, target_update_freq: 250}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]

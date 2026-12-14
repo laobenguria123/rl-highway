@@ -23,7 +23,9 @@ plotly==7.2.0
 pygame-ce==2.5.8
 pyparsing==3.3.3
 python-dateutil==4.0.0
+PyYAML==6.0.4
 setuptools==78.1.0
+stable_baselines3==2.9.2
 sympy==1.14.0
 torch==2.15.0+cpu
 tqdm==4.70.1

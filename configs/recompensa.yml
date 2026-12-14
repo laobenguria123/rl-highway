@@ -1,0 +1,72 @@
+# Cambios en la recompensa (reward shaping). Todos solo en el entorno de ENTRENAMIENTO: el test
+# siempre usa la recompensa original, para que los resultados sean comparables. En orden de fecha.
+
+# ----------------------------------------------------------------------------------------------------
+# 01-12. Rediseño de la recompensa (env_config: solo el entorno de ENTRENAMIENTO; el test usa la original).
+# Por defecto: collision_reward -1, high_speed_reward 0.4, right_lane_reward 0.1, normalize_reward true.
+recompensa:
+  base: practica
+
+  entrenamiento:
+    total_episodes: 500
+    epsilon_min_episode: 125
+
+  experimentos:
+    - {exp_name: recompensa vel 0.8, env_config: {high_speed_reward: 0.8}}
+    - {exp_name: recompensa vel 1.5, env_config: {high_speed_reward: 1.5}}
+    - {exp_name: recompensa sin normalizar, env_config: {normalize_reward: false}}
+    - {exp_name: recompensa choque -3, env_config: {collision_reward: -3}}
+
+# ----------------------------------------------------------------------------------------------------
+# 01-12 (noche). Penalización por cambiar de carril (LaneChangePenalty, solo al entrenar), con Dueling.
+# Se planeó como rejilla gamma (0.8, 0.9, 0.95, 0.99) x penalización (0, 0.05, 0.1), pero se cortó después
+# de gamma 0.8 porque la penalización no bajaba los choques (RESULTADOS.md, 01-12): solo se entrenó esto.
+# La penalización 0 no se entrena: es la copia del ep 5000 de 'Dueling DQN 10000ep' (sección 10000ep).
+carril:
+  base: dqn_final
+
+  hiperparametros:
+    dueling: true
+
+  entrenamiento:
+    total_episodes: 5000
+
+  experimentos:
+    - {exp_name: barrido gamma 0.8 carril 0.05, gamma: 0.8, lane_change_penalty: 0.05}
+    - {exp_name: barrido gamma 0.8 carril 0.1, gamma: 0.8, lane_change_penalty: 0.1}
+
+  evaluacion:
+    copias: [5000]
+
+# ----------------------------------------------------------------------------------------------------
+# 02-12. El conductor prudente: castigo extra al chocar (CrashPenalty, solo al entrenar).
+# El castigo 0 es el DQN final.
+choque:
+  base: dqn_final
+
+  experimentos:
+    - {exp_name: prudente choque 3 10000ep, crash_penalty: 3}
+    - {exp_name: prudente choque 10 10000ep, crash_penalty: 10}
+
+  evaluacion:
+    copias: [7000, 8000, 9000, 10000]
+
+# ----------------------------------------------------------------------------------------------------
+# 09-12 / 11-12. Gamma alto y a la vez más peso a la velocidad (high_speed_reward, por defecto 0.4).
+# env_config solo cambia el entorno de ENTRENAMIENTO; el test sigue con la recompensa original.
+gamma_velocidad:
+  base: dqn_final
+
+  entrenamiento:
+    total_episodes: 8000
+
+  experimentos:
+    - {exp_name: gamma 0.99 vel 1.5 8000ep, gamma: 0.99, env_config: {high_speed_reward: 1.5}}
+    - {exp_name: gamma 0.99 vel 0.8 8000ep, gamma: 0.99, env_config: {high_speed_reward: 0.8}}
+    - {exp_name: gamma 0.95 vel 1.5 8000ep, gamma: 0.95, env_config: {high_speed_reward: 1.5}}
+    - {exp_name: gamma 0.95 vel 0.8 8000ep, gamma: 0.95, env_config: {high_speed_reward: 0.8}}
+    - {exp_name: gamma 0.9 vel 1.5 8000ep, gamma: 0.9, env_config: {high_speed_reward: 1.5}}
+    - {exp_name: gamma 0.9 vel 0.8 8000ep, gamma: 0.9, env_config: {high_speed_reward: 0.8}}
+
+  evaluacion:
+    copias: [6000, 7000, 8000]

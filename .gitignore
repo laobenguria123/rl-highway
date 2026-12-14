@@ -6,8 +6,7 @@ __pycache__/
 # Notas de trabajo (no se publican)
 RESULTADOS.md
 IDEAS_MEMORIA.md
-memoria/
 
-# Resultados y propuesta (de momento no se publican)
-results/
-propuesta_highway/
+# Salidas pesadas que se pueden regenerar
+results/logs/
+results/models/checkpoints/

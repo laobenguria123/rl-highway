@@ -109,7 +109,8 @@ class ReplayBuffer:
 
 
 # Hiperparámetros de la práctica de LunarLander, que eran los valores por defecto hasta el 2026-11-30.
-# Para repetir un experimento antiguo: params = {**PRACTICA_PARAMS, ...lo que cambiaba...}
+# Para repetir un experimento antiguo: configs/dqn_final.yml, sección practica. Se queda aquí
+# porque plot_results_html.py lo usa para leer los .json más antiguos, que no guardaban todos los valores.
 PRACTICA_PARAMS = {'gamma': 0.99, 'learning_rate': 0.0005, 'hidden_layer_sizes': (64, 64),
                    'batch_size': 64, 'replay_buffer_size': 50000, 'target_update_freq': 250}
 
