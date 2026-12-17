@@ -9,7 +9,7 @@ Un agente aprende a conducir por una autopista de tres carriles con tráfico (`h
 - **Q-learning tabular** con el estado discretizado (`agents/qlearning.py`).
 - **Baselines**: política aleatoria y política fija (siempre IDLE).
 
-Como referencia, también se entrenan el DQN y el PPO de Stable-Baselines3 con la configuración oficial de HighwayEnv.
+Como referencia, también se entrena el DQN de Stable-Baselines3 con la configuración oficial de HighwayEnv.
 
 ## Instalación
 
@@ -36,8 +36,8 @@ agents/              los agentes: dqn.py, ppo.py, qlearning.py
 highway_train.py     entrena los experimentos de una sección de configs/
 highway_evaluate.py  evalúa los modelos guardados (política voraz, 100 episodios)
 highway_test.py      ver conducir a un modelo en una ventana
-highway_baselines.py baselines aleatorio, fijo y humano
-highway_sb3.py       DQN y PPO de Stable-Baselines3, como referencia
+highway_baselines.py baselines aleatorio y fijo
+highway_sb3.py       DQN de Stable-Baselines3, como referencia
 plot_figuras.py      figuras de los resultados (results/figuras/)
 plot_results_html.py página web con todos los entrenamientos
 results/             resultados: entrenamientos, modelos, evaluaciones y figuras (ver results/README.md)
@@ -45,7 +45,7 @@ results/             resultados: entrenamientos, modelos, evaluaciones y figuras
 
 ## Configuración de los experimentos
 
-Ningún hiperparámetro está escrito en el código: todo está en los ficheros de `configs/`, repartidos por tema, con una sección por experimento o barrido. Un barrido parte de otra sección (`base`, puede estar en otro fichero) y solo escribe lo que cambia. Por ejemplo, el del tamaño del minilote (`configs/hiperparametros.yml`):
+La mayoría de los hiperparámetros no están escritos en el código: están en los ficheros de `configs/`, repartidos por tema, con una sección por experimento o barrido. Un barrido parte de otra sección (`base`, puede estar en otro fichero) y solo escribe lo que cambia. Por ejemplo, el del tamaño del minilote (`configs/hiperparametros.yml`):
 
 ```yaml
 batch:
@@ -72,15 +72,16 @@ Partes de una sección:
 
 ## Reproducir los experimentos
 
-Todos los comandos se ejecutan desde la carpeta del repositorio. A los de entrenar y evaluar se les pasa el nombre de la sección (los scripts leen todos los ficheros de `configs/`). Cuántos entrenamientos van a la vez y cuántos episodios tiene el test son constantes al principio de `highway_train.py` y `highway_evaluate.py` (`PROCESOS`, `TEST_EPISODES`).
+Todos los comandos se ejecutan desde la carpeta del repositorio. A los de entrenar y evaluar se les pasa el nombre de la sección (los scripts leen todos los ficheros de `configs/`).
 
 ```
 python highway_baselines.py                       # baselines aleatorio y fijo
 python highway_train.py dqn_final                 # DQN final, 3 semillas
 python highway_evaluate.py dqn_final              # evaluación de la fase final
-python highway_train.py batch                    # un barrido (6 entrenamientos a la vez)
-python highway_evaluate.py batch curva           # todas las copias, no solo la fase final
-python highway_sb3.py sb3_dqn                     # DQN de Stable-Baselines3
+python highway_train.py --lista                   # las secciones que hay
+python highway_train.py batch -p 9                # un barrido, 9 entrenamientos a la vez
+python highway_evaluate.py batch --curva          # todas las copias, no solo la fase final
+python highway_sb3.py                             # DQN de Stable-Baselines3
 python plot_figuras.py                            # figuras de los resultados
 python plot_results_html.py                       # página con todos los entrenamientos
 python highway_test.py oficial_HighwayEnv_10000ep # verlo conducir
@@ -109,7 +110,7 @@ La evaluación guarda sus resultados en `results/analisis/<sección>.json`. Las 
 | metodos | 10000ep | DQN, Dueling y Double + Dueling con 10 000 episodios |
 | metodos | ppo | PPO propio |
 | metodos | qlearning | Q-learning tabular (baseline del DQN) |
-| metodos | sb3_dqn, sb3_ppo | DQN y PPO de Stable-Baselines3 |
+| metodos | sb3_dqn | DQN de Stable-Baselines3 |
 | hiperparametros | redes_grandes | configuración oficial de HighwayEnv y redes más grandes |
 | hiperparametros | 2000ep | más episodios y más exploración |
 | hiperparametros | gamma | factor de descuento γ: 0,8 (DQN final), 0,85, 0,9, 0,95, 0,99 |
@@ -125,7 +126,7 @@ La evaluación guarda sus resultados en `results/analisis/<sección>.json`. Las 
 
 ## Resultados
 
-El DQN final (10 000 episodios, 3 semillas, fase final de las copias 7000-10 000 probada en 100 episodios) consigue un retorno de 25,73 ± 0,14 con un 15,8 % de episodios con choque, por delante de Dueling DQN y Double + Dueling DQN. El detalle de cada carpeta y de cada fichero de evaluación está en [`results/README.md`](results/README.md).
+El DQN final (10 000 episodios, 3 semillas, fase final de las copias 7000-10 000 probada en 100 episodios) consigue un retorno de 25,73 ± 0,14 con un 15,8 % de episodios con choque. Dueling DQN y Double + Dueling DQN no lo mejoran (las diferencias son menores que la variación entre semillas), así que se queda el DQN, que es el más simple. El detalle de cada carpeta y de cada fichero de evaluación está en [`results/README.md`](results/README.md).
 
 La memoria del trabajo se entrega aparte y no está en este repositorio.
 

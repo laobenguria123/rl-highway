@@ -1,12 +1,7 @@
 """
-    Página web con todos los entrenamientos guardados en results/train, para compararlos.
-    Mismo esquema que plot_results_html.py de la práctica (qlearning_2_partB): lee todos los .json,
-    hace una tabla con los hiperparámetros y los resultados, y dibuja las curvas superpuestas.
-    Cambios para highway:
-      - una tabla más, agrupada por experimento: media ± desviación de sus semillas (la que se usa para decidir),
-      - en la tabla por entrenamiento, el test final (retorno, choques, velocidad),
-      - una sola gráfica: el retorno de los tests inline, una curva por experimento (media de sus semillas).
-    Se guarda en results/highway_DQN_experiments.html y se abre en el navegador.
+    Página web con todos los entrenamientos de results/train, como plot_results_html.py de la práctica:
+    tabla por entrenamiento, tabla por experimento (media ± desviación de las semillas) y curvas del
+    test inline. Se guarda en results/highway_DQN_experiments.html.
     Uso: python plot_results_html.py
 """
 import glob
@@ -26,10 +21,8 @@ def load_runs():
     for filename in sorted(glob.glob("results/train/*.json")):
         with open(filename) as f:
             data = json.load(f)
-        # los primeros entrenamientos (antes de entrenar varios a la vez) no guardaban exp_name
+        # los primeros entrenamientos no guardaban exp_name ni todos los hiperparámetros
         data.setdefault('exp_name', 'DQN base')
-        # ni todos los hiperparámetros: se reconstruyen creando un agente con sus params.
-        # Se entrenaron cuando los valores por defecto eran los de la práctica (PRACTICA_PARAMS)
         if 'hyperparameters' not in data:
             params = {**PRACTICA_PARAMS, **data['params']}
             data['hyperparameters'] = DQNAgent(gym.make("highway-fast-v0"), params).get_params()
@@ -111,8 +104,7 @@ def build_results_graph(fig, runs, baselines, row):
     for run in runs:
         experiments.setdefault(run['exp_name'], []).append(run)
     for name, exp_runs in experiments.items():
-        # las semillas de un experimento hacen el test inline en los mismos episodios;
-        # si alguna tiene menos (p. ej. menos episodios), se usan solo los episodios comunes
+        # si alguna semilla tiene menos tests, se usan solo los comunes
         n_tests = min(len(run['inline_test']['episode']) for run in exp_runs)
         episodes = exp_runs[0]['inline_test']['episode'][:n_tests]
         rewards = np.array([run['inline_test']['mean_reward'][:n_tests] for run in exp_runs])  # semillas x tests

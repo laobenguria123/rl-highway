@@ -1,22 +1,17 @@
 """
-    Evaluación separada del entrenamiento: carga los modelos guardados de una sección de configs/ y los prueba
-    con la política voraz (epsilon = 0) en 100 episodios (semillas 0-99, las del test final y los baselines)
-    y con la recompensa ORIGINAL, aunque se entrenara con otra (env_config, castigos).
+    Evalúa los modelos guardados de una sección de configs/: política voraz, 100 episodios (semillas 0-99)
+    y recompensa original, aunque se entrenara con otra.
         python highway_evaluate.py dqn_final
-        python highway_evaluate.py batch curva
-    Qué modelos se prueban:
-      - si el experimento guardó copias (checkpoint_every), las de 'evaluacion: copias' de la sección: la "fase
-        final". Se promedian varias copias porque una sola depende mucho de en qué episodio se cortó;
-        con "curva", todas las copias (la curva de aprendizaje medida con 100 episodios);
-      - si no, el modelo final de cada semilla (results/models).
-    Además de retorno, choques y velocidad, mide el % de pasos con cambio de carril y con SLOWER, y
-    clasifica cada choque (quién cambiaba de carril, si el otro coche estaba en la observación).
-    Guarda todo en results/analisis/<sección>.json y saca un resumen por pantalla.
+        python highway_evaluate.py batch --curva
+    Se prueban las copias de 'evaluacion: copias' (la fase final; se promedian varias porque una sola
+    depende de dónde se cortó), todas con --curva, o el modelo final si no hay copias.
+    Mide también los cambios de carril, SLOWER y el tipo de cada choque. Guarda en results/analisis/.
 """
 import os
 import sys
 import glob
 import json
+import argparse
 from collections import Counter
 from multiprocessing import Pool
 import numpy as np
@@ -30,8 +25,6 @@ from highway_train import load_config, experiment_settings, observation_settings
 
 # acciones: 0 LANE_LEFT, 1 IDLE, 2 LANE_RIGHT, 3 FASTER, 4 SLOWER
 LANE_LEFT, LANE_RIGHT, SLOWER = 0, 2, 4
-PROCESOS = 8          # modelos que se evalúan a la vez
-TEST_EPISODES = 100   # episodios voraces por modelo (semillas 0-99, las mismas que los baselines)
 
 
 def find_models(exp_name, seed):
@@ -42,14 +35,14 @@ def find_models(exp_name, seed):
     file_name = f"{exp_name.replace(' ', '_')}_s{seed}"
 
     def own(path):
-        # 'fecha_hora_<file_name>...': evita que '6_coches' coja también los de 've_detras_6_coches'
+        # para que '6_coches' no coja también 've_detras_6_coches'
         return os.path.basename(path).split('_', 2)[2].startswith(file_name)
 
     checkpoints = {}
     for path in sorted(glob.glob(f"results/models/checkpoints/*_{file_name}_ep*.p*")):
         if own(path):
             episode = int(path.rsplit('_ep', 1)[1].split('.')[0])
-            checkpoints[episode] = path            # sorted: la última que se guarda es la más reciente
+            checkpoints[episode] = path            # si hay varias, se queda la más reciente
     if checkpoints:
         return checkpoints
     finals = [p for p in sorted(glob.glob(f"results/models/*_{file_name}.p*")) if own(p) and not p.endswith('.zip')]
@@ -57,7 +50,7 @@ def find_models(exp_name, seed):
 
 
 def load_agent(path, environment):
-    """El agente que corresponde al archivo: tabla (.pkl), PPO (lo pone en el .pt) o DQN."""
+    """Q-learning (.pkl), PPO o DQN, según el archivo."""
     if path.endswith('.pkl'):
         agent = QLearningAgent(environment)
     elif torch.load(path).get('algorithm') == 'ppo':
@@ -69,7 +62,7 @@ def load_agent(path, environment):
 
 
 def greedy_action(agent, state):
-    """La acción voraz de cada agente, igual que en su test()."""
+    """La acción voraz de cada agente, como en su test()."""
     if isinstance(agent, QLearningAgent):
         q_values = agent.q_table.get(agent.discretize_state(state), agent.new_row())
         best = np.flatnonzero(q_values == q_values.max())
@@ -80,7 +73,7 @@ def greedy_action(agent, state):
 
 
 def visible(environment):
-    """Los coches que entran en la observación ahora mismo (la misma llamada que hace la librería)."""
+    """Los coches que entran en la observación ahora mismo."""
     u = environment.unwrapped
     observation = u.observation_type
     return u.road.close_vehicles_to(observation.observer_vehicle, u.PERCEPTION_DISTANCE,
@@ -88,7 +81,7 @@ def visible(environment):
 
 
 def classify_crash(environment, action):
-    """Con quién y cómo ha chocado: el coche chocado más cercano y quién estaba cambiando de carril."""
+    """Con quién ha chocado y quién estaba cambiando de carril."""
     u = environment.unwrapped
     ego = u.vehicle
     others = [v for v in u.road.vehicles if v is not ego and v.crashed]
@@ -109,8 +102,8 @@ def classify_crash(environment, action):
     return other, kind
 
 
-def evaluate_model(job, total_episodes=TEST_EPISODES):
-    """Episodios voraces de un modelo. Se ejecuta en un proceso aparte."""
+def evaluate_model(job, total_episodes=100):
+    """100 episodios voraces de un modelo. Se ejecuta en un proceso aparte."""
     exp_name, seed, episode, path, see_behind, vehicles_count = job
     torch.set_num_threads(1)
     environment = gym.make('highway-fast-v0', config=observation_settings(see_behind, vehicles_count))
@@ -120,7 +113,7 @@ def evaluate_model(job, total_episodes=TEST_EPISODES):
         state, _ = environment.reset(seed=test_episode)
         total_reward, episode_speeds, seen_steps = 0.0, [], {}
         while True:
-            # cuántos pasos seguidos lleva cada coche en la observación (para saber si vio venir el choque)
+            # pasos seguidos que lleva cada coche en la observación
             seen_steps = {id(v): seen_steps.get(id(v), 0) + 1 for v in visible(environment)}
             action = greedy_action(agent, state)
             state, reward, terminated, truncated, info = environment.step(action)
@@ -147,7 +140,7 @@ def evaluate_model(job, total_episodes=TEST_EPISODES):
 
 
 def print_report(name, rows, final_episodes):
-    """Resumen de un experimento: curva (si hay varias copias), fase final por semillas y tipos de choque."""
+    """Resumen de un experimento: curva, fase final y tipos de choque."""
     print(f"\n=== {name} ===")
     episodes = sorted({r['episode'] for r in rows if r['episode'] is not None})
     if len(episodes) > 1:
@@ -157,7 +150,7 @@ def print_report(name, rows, final_episodes):
             f"{np.mean([r['speed'] for r in rows if r['episode'] == e]):.1f}" for e in episodes))
     final = [r for r in rows if r['episode'] is None or r['episode'] in final_episodes]
     seeds = sorted({r['seed'] for r in final})
-    # primero la media de cada semilla (sobre sus copias) y después media y desviación entre semillas
+    # media de cada semilla sobre sus copias, y después media y desviación entre semillas
     per_seed = {k: [np.mean([r[k] for r in final if r['seed'] == s]) for s in seeds]
                 for k in ('reward', 'crash', 'speed', 'lane_change', 'slower')}
     label = 'modelo final' if all(r['episode'] is None for r in final) else f"copias {list(final_episodes)}"
@@ -172,13 +165,13 @@ def print_report(name, rows, final_episodes):
         print(f"    {n:4d} ({100 * n / len(crashes):4.1f} %)  {kind}  | en la observación: {seen}/{n}")
 
 
-def evaluate_config(section, curve=False):
+def evaluate_config(section, curve=False, episodes_override=None, processes=8):
     config = load_config(section)
     jobs, final_episodes = [], {}
     for experiment in config['experimentos']:
         params, training = experiment_settings(config, experiment)
         name = experiment['exp_name']
-        final_episodes[name] = training.get('evaluacion', config['evaluacion']).get('copias', [])
+        final_episodes[name] = episodes_override or training.get('evaluacion', config['evaluacion']).get('copias', [])
         for seed in training['semillas']:
             models = find_models(name, seed)
             if not models:
@@ -187,8 +180,8 @@ def evaluate_config(section, curve=False):
                 if curve or episode is None or episode in final_episodes[name]:
                     jobs.append((name, seed, episode, path, params.get('see_behind', False),
                                  params.get('vehicles_count', 5)))
-    print(f"{section}: {len(jobs)} modelos, {TEST_EPISODES} episodios cada uno, {PROCESOS} a la vez", flush=True)
-    with Pool(PROCESOS) as pool:
+    print(f"{section}: {len(jobs)} modelos, 100 episodios cada uno, {processes} a la vez", flush=True)
+    with Pool(processes) as pool:
         results = pool.map(evaluate_model, jobs)
 
     os.makedirs("results/analisis", exist_ok=True)
@@ -204,7 +197,11 @@ def evaluate_config(section, curve=False):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding='utf-8')
-    # argumentos: la sección de configs/ (por defecto, el DQN final) y, si se añade "curva",
-    # se evalúan todas las copias (la curva de aprendizaje) y no solo las de la fase final
-    section = sys.argv[1] if len(sys.argv) > 1 else 'dqn_final'
-    evaluate_config(section, curve='curva' in sys.argv[2:])
+    parser = argparse.ArgumentParser(description="Evalúa (política voraz, 100 episodios) los modelos de una sección de configs/")
+    parser.add_argument('seccion', nargs='?', default='dqn_final', help="sección de configs/ (por defecto dqn_final)")
+    parser.add_argument('--curva', action='store_true', help="evaluar todas las copias, no solo la fase final")
+    parser.add_argument('--copias', type=int, nargs='+', default=None,
+                        help="episodios de las copias de la fase final (por defecto, los de la sección)")
+    parser.add_argument('-p', '--procesos', type=int, default=8, help="modelos a la vez (por defecto 8)")
+    args = parser.parse_args()
+    evaluate_config(args.seccion, args.curva, args.copias, args.procesos)

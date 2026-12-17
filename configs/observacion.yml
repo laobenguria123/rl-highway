@@ -2,9 +2,8 @@
 # mismo al entrenar y al probarla.
 
 # ----------------------------------------------------------------------------------------------------
-# 04-12. Que la observación incluya los coches de detrás (see_behind). Por defecto solo entra uno de detrás
-# si está a menos de 10 m. Se aplica también al test: la red tiene que ver lo mismo. Se compara con las
-# copias 6000-8000 del DQN final.
+# 04-12. Ver los coches de detrás (see_behind; por defecto solo entra uno si está a menos de 10 m).
+# Se compara con las copias 6000-8000 del DQN final.
 ve_detras:
   base: dqn_final
 

@@ -6,6 +6,7 @@
 #   observacion.yml      cambios en lo que ve el agente
 # Cada sección es un experimento o un barrido, y su nombre no se repite entre ficheros. A los scripts
 # se les pasa el nombre de la sección (leen todos los ficheros de configs/):
+#     python highway_train.py --lista          (ver todas las secciones)
 #     python highway_train.py batch            (entrenar)
 #     python highway_evaluate.py batch         (evaluar los modelos guardados)
 #
@@ -19,10 +20,10 @@
 #   evaluacion:      qué copias forman la "fase final" que se evalúa (highway_evaluate.py)
 
 # ----------------------------------------------------------------------------------------------------
-# DQN final del trabajo. Hiperparámetros del ejemplo oficial de HighwayEnv para DQN
-# (scripts/sb3_highway_dqn.py del repositorio Farama-Foundation/HighwayEnv); la exploración (epsilon),
-# que ese ejemplo no fija, es la de la práctica de Q-learning II.
-# Es también la base de casi todos los barridos (clave "base").
+# DQN final del trabajo y base de casi todos los barridos. El nombre "oficial HighwayEnv" viene de que la
+# red, lr, minilote, memoria, gamma y copia de la red objetivo son los del ejemplo oficial de HighwayEnv
+# (scripts/sb3_highway_dqn.py). No es una copia exacta: la exploración (epsilon), la pérdida (error
+# cuadrático) y que aprenda desde el primer minilote son como en la práctica de Q-learning II.
 dqn_final:
   hiperparametros:            # se pasan tal cual al agente (agents/dqn.py, DQNAgent)
     agent: dqn
@@ -50,8 +51,8 @@ dqn_final:
     copias: [7000, 8000, 9000, 10000]
 
 # ----------------------------------------------------------------------------------------------------
-# Hiperparámetros de la práctica de LunarLander (qlearning_DQN). Fueron los valores por defecto del agente
-# hasta el 30-11; los barridos de esas fechas (redes_grandes, 2000ep y recompensa) los usan como base.
+# Hiperparámetros de la práctica de LunarLander (qlearning_DQN), los primeros que se usaron.
+# Base de las secciones redes_grandes, 2000ep y recompensa.
 practica:
   hiperparametros:
     agent: dqn

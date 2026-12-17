@@ -3,7 +3,7 @@ Figuras de los resultados (results/figuras/), a partir de las evaluaciones de re
 cada copia de la red probada en 100 episodios (semillas 0-99, recompensa original, política voraz).
   1. fig1_curvas.png: curva de aprendizaje (copias cada 1000 episodios) de DQN, Dueling, Double + Dueling
      y Q-learning tabular, con las políticas aleatoria y fija como referencia.
-  2. fig2_barrido.png: choques y retorno de la fase final en los barridos de gamma x peso de la velocidad,
+  2. fig2_barrido.png: velocidad, choques y retorno de la fase final en los barridos de gamma x peso de la velocidad,
      tasa de aprendizaje y copia de la red objetivo.
 Uso: python plot_figuras.py
 """
@@ -13,7 +13,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 OUT = "results/figuras"
-# colores: paleta categórica validada (orden fijo) y tinta neutra para ejes, textos y referencias
+# colores
 BLUE, ORANGE, AQUA = '#2a78d6', '#eb6834', '#1baf7a'
 INK, INK2, MUTED, GRID = '#0b0b0b', '#52514e', '#898781', '#e1e0d9'
 GRAY = MUTED  # Q-learning tabular
@@ -76,7 +76,7 @@ def fig_curvas():
     for ax, k in [(axes[0], 0), (axes[1], 1)]:
         for name, text in [('aleatorio', 'aleatoria'), ('fijo', 'fija (IDLE)')]:
             ax.axhline(base[name][k], color=MUTED, linestyle='--', linewidth=1)
-            # la línea más alta lleva la etiqueta encima y la más baja, debajo, para que no se pisen
+            # etiqueta encima de la línea más alta y debajo de la más baja
             above = base[name][k] >= max(base['aleatorio'][k], base['fijo'][k])
             ax.text(1000, base[name][k] + (0.5 if above else -0.6) * (1 if k == 0 else 3),
                     f"política {text}", color=INK2, ha='left', va='bottom' if above else 'top', fontsize=7.5)
@@ -96,7 +96,7 @@ def fig_curvas():
 
 
 def fig_barrido():
-    """Figura 2: choques (color) y retorno de la fase final (copias 6000-8000, 8000 episodios, 3 semillas) en dos barridos.
+    """Figura 2: velocidad media (color), choques y retorno de la fase final (copias 6000-8000, 8000 episodios, 3 semillas) en dos barridos.
     Izquierda: rejilla gamma x peso de la velocidad (como la figura 4 de qlearning_II.pdf). La columna 0,4 es el
     barrido de gamma solo; gamma 0,8 con peso 0,4 es el DQN final; el resto de gamma 0,8 no se entrenó.
     Derecha: tasa de aprendizaje y copia de la red objetivo, un valor cada vez."""
@@ -119,8 +119,8 @@ def fig_barrido():
           ('$5\\cdot10^{-4}$', final[0]), ('$10^{-3}$', 'lr 0.001 8000ep'), ('$2\\cdot10^{-3}$', 'lr 0.002 8000ep')]
     target = [('10', 'target 10 8000ep'), ('25', 'target 25 8000ep'), ('50', final[0]),
               ('100', 'target 100 8000ep'), ('250', 'target 250 8000ep')]
-    norm = Normalize(vmin=0, vmax=30)
-    cmap = plt.get_cmap('Oranges')
+    norm = Normalize(vmin=20, vmax=30)
+    cmap = plt.get_cmap('Greens')
 
     def draw(ax, i, j, exp):
         if exp is None:
@@ -128,14 +128,15 @@ def fig_barrido():
             ax.text(j + 0.5, i + 0.5, 'no\nentrenado', ha='center', va='center', fontsize=7, color=MUTED)
             return
         ps = phase(rows, exp, copies)
-        ret, crash = mean_over_seeds(ps, 'reward'), mean_over_seeds(ps, 'crash')
-        ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=cmap(norm(crash)), edgecolor='white', linewidth=2))
+        speed, crash, ret = (mean_over_seeds(ps, k) for k in ('speed', 'crash', 'reward'))
+        ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=cmap(norm(speed)), edgecolor='white', linewidth=2))
         if exp == final[0]:
             ax.add_patch(plt.Rectangle((j + 0.05, i + 0.07), 0.9, 0.86, fill=False, edgecolor=INK, linewidth=1.4))
-        ink = 'white' if norm(crash) > 0.55 else INK
-        ax.text(j + 0.5, i + 0.42, f"{crash:.0f} %", ha='center', va='center', fontsize=10,
+        ink = 'white' if norm(speed) > 0.55 else INK
+        ax.text(j + 0.5, i + 0.36, f"{speed:.1f} m/s".replace('.', ','), ha='center', va='center', fontsize=9.5,
                 fontweight='bold', color=ink)
-        ax.text(j + 0.5, i + 0.74, f"retorno {ret:.2f}".replace('.', ','), ha='center', va='center', fontsize=7,
+        ax.text(j + 0.5, i + 0.62, f"{crash:.0f} % choques", ha='center', va='center', fontsize=6.8, color=ink)
+        ax.text(j + 0.5, i + 0.82, f"retorno {ret:.2f}".replace('.', ','), ha='center', va='center', fontsize=6.8,
                 color=ink)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={'width_ratios': [3, 5], 'wspace': 0.08})
@@ -162,7 +163,7 @@ def fig_barrido():
             side.set_visible(False)
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     cb = fig.colorbar(sm, ax=[ax1, ax2], fraction=0.02, pad=0.01)
-    cb.set_label('Episodios con choque (%)', fontsize=8)
+    cb.set_label('Velocidad media (m/s)', fontsize=8)
     cb.outline.set_visible(False)
     fig.savefig(f"{OUT}/fig2_barrido.png", dpi=200, bbox_inches='tight')
     plt.close(fig)

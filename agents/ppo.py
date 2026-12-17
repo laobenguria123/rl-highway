@@ -1,10 +1,8 @@
 """
     PPO (Proximal Policy Optimization) para highway-fast-v0, con PyTorch.
-    Idea (Tema 7, parte 2): en lugar de aprender Q y elegir la acción con el máximo (DQN), se aprende
-    directamente la política, una red que da la probabilidad de cada acción (el actor), con ayuda de
-    otra red que estima cuánto vale cada estado (el crítico).
-    PPO reutiliza cada lote varias veces sin alejarse demasiado de la política que lo recogió
-    (Tema 7, parte 2, págs. 57-58).
+    Idea (Tema 7, parte 2): en vez de aprender Q, se aprende la política (el actor) con ayuda de una red
+    que estima V(s) (el crítico). PPO reutiliza cada lote varias veces sin alejarse mucho de la política
+    que lo recogió (págs. 57-58).
 """
 import os
 import numpy as np
@@ -15,10 +13,7 @@ from tqdm import tqdm
 
 
 def mlp(input_size, hidden_layer_sizes, output_size):
-    """
-    Perceptrón multicapa con ReLU, como la red Q de dqn.py: Flatten (el estado llega como una matriz 5x5)
-    -> capas ocultas -> capa de salida SIN activación. Lo usan las dos redes de PPO.
-    """
+    """Perceptrón multicapa con ReLU, como la red Q de dqn.py. Lo usan el actor y el crítico."""
     layers = [nn.Flatten()]
     for hidden_size in hidden_layer_sizes:
         layers.append(nn.Linear(input_size, hidden_size))
@@ -30,51 +25,41 @@ def mlp(input_size, hidden_layer_sizes, output_size):
 
 class CategoricalPolicy(nn.Module):
     """
-    El actor (Tema 7, parte 2, pág. 23): entra un estado y sale un logit por acción.
-    No lleva softmax al final: Categorical(logits=...) lo aplica por dentro, y además sabe sortear una
-    acción (sample) y dar el logaritmo de su probabilidad (log_prob) sin calcular log(0).
-    Por defecto, 25 -> 256 -> 256 -> 5.
+    El actor (pág. 23): entra un estado y sale un logit por acción (25 -> 256 -> 256 -> 5).
+    Sin softmax: Categorical(logits=...) lo aplica por dentro.
     """
     def __init__(self, state_dim, action_dim, hidden_layer_sizes=(256, 256)):
         super().__init__()
         self.net = mlp(state_dim, hidden_layer_sizes, action_dim)
 
     def distribution(self, states):
-        # la política pi(. | s): una distribución sobre las 5 acciones para cada estado del lote
+        # pi(. | s): una distribución sobre las 5 acciones
         return Categorical(logits=self.net(states))
 
     def forward(self, states, actions):
-        # log pi(a_t | s_t) de las acciones que se tomaron: es lo que necesita la pérdida del actor
+        # log pi(a | s) de las acciones tomadas, para la pérdida del actor
         distribution = self.distribution(states)
         log_probabilities = distribution.log_prob(actions)
         return distribution, log_probabilities
 
 
 class ValueNetwork(nn.Module):
-    """
-    El crítico (Tema 7, parte 2, pág. 40): entra un estado y sale UN número, V(s), el retorno esperado
-    desde ahí siguiendo la política. Es una regresión, con la salida lineal, como la red Q de la parte 1.
-    Por defecto, 25 -> 256 -> 256 -> 1.
-    """
+    """El crítico (pág. 40): entra un estado y sale V(s) (25 -> 256 -> 256 -> 1)."""
     def __init__(self, state_dim, hidden_layer_sizes=(256, 256)):
         super().__init__()
         self.net = mlp(state_dim, hidden_layer_sizes, 1)
 
     def forward(self, states):
-        # squeeze(-1): de forma (lote, 1) a (lote,), un número por estado
+        # de (lote, 1) a (lote,)
         return self.net(states).squeeze(-1)
 
 
 class RolloutBuffer:
     """
-    El lote de PPO: los n_steps últimos pasos jugados con la política actual (Tema 7, parte 2, pág. 68).
-    A diferencia de la memoria de repetición de DQN, no guarda datos antiguos: se llena, se usa
-    n_epochs veces y se vacía. Además de (s, a, r, s', fin) guarda log pi_antigua(a | s), que será el
-    denominador del cociente rho (pág. 59) y no cambia durante las pasadas.
-    Dos marcas de fin distintas (ver generalized_advantage_estimation):
-      - terminated: el episodio acabó por un choque -> el futuro vale 0;
-      - episode_end: el episodio acabó por lo que sea (choque o fin del tiempo) -> el paso siguiente del
-        lote ya es de otro episodio, así que la ventaja no puede seguir sumando más allá.
+    El lote de PPO (pág. 68): los últimos n_steps pasos con la política actual. Se usa n_epochs veces y se
+    vacía. Guarda también log pi_antigua(a | s), el denominador de rho (pág. 59).
+      - terminated: chocó, el futuro vale 0;
+      - episode_end: el episodio acabó (choque o tiempo), el siguiente paso es de otro episodio.
     """
     def __init__(self):
         self.clear()
@@ -106,16 +91,10 @@ class RolloutBuffer:
 
 def generalized_advantage_estimation(rewards, values, next_values, terminated, episode_end, gamma, lam):
     """
-    GAE (Tema 7, parte 2, págs. 53-55): A_t = delta_t + gamma * lambda * A_(t+1), recorriendo el lote
-    hacia atrás, con delta_t = r_(t+1) + gamma * V(s_(t+1)) - V(s_t), el error TD.
-    Cambio respecto al código del tema, que usa una sola marca 'dones' y toma V(s_(t+1)) del paso
-    siguiente del lote: así un final por TIEMPO se trataría como un choque (futuro = 0). Aquí, como en
-    nuestro DQN, solo el choque anula el futuro:
-      - delta usa V(s') del estado al que se llegó DE VERDAD (next_values), multiplicado por
-        (1 - terminated): si acaba el tiempo, el futuro existe aunque no lo veamos;
-      - la suma se corta con (1 - episode_end): si el episodio acabó, por choque o por tiempo,
-        el paso t+1 del lote es de otro episodio y no tiene nada que ver con este.
-    Dentro de un episodio next_values[t] = values[t+1] y sale exactamente la fórmula del tema.
+    GAE (págs. 53-55): A_t = delta_t + gamma * lambda * A_(t+1), recorriendo el lote hacia atrás,
+    con delta_t = r + gamma * V(s') - V(s).
+    A diferencia del código del tema, que usa una sola marca 'dones', aquí solo el choque anula V(s')
+    (como en el DQN), y la suma se corta al acabar el episodio por cualquier motivo.
     """
     advantages = torch.zeros_like(rewards)
     A = 0.0
@@ -128,20 +107,17 @@ def generalized_advantage_estimation(rewards, values, next_values, terminated, e
 
 class PPOAgent:
     """
-    Agente PPO. Misma estructura que DQNAgent (params, train, test, inline_test, save_model, read_model)
-    para usar los mismos scripts; por dentro, el algoritmo del Tema 7, parte 2 (pseudocódigo de la pág. 70):
-      1. recoger n_steps pasos con la política actual, guardando log pi(a | s);
-      2. ventajas con GAE, una sola vez y sin gradiente;
-      3. n_epochs pasadas por minilotes barajados: actor con el objetivo recortado, crítico con su regresión;
+    Agente PPO, con los mismos métodos que DQNAgent. Pseudocódigo del tema (pág. 70):
+      1. recoger n_steps pasos con la política actual;
+      2. ventajas con GAE;
+      3. n_epochs pasadas por minilotes: actor con el objetivo recortado y crítico con regresión;
       4. descartar los datos.
-    Valores por defecto: los del ejemplo oficial de HighwayEnv para PPO (scripts/sb3_highway_ppo.py,
-    leído el 2026-12-05): red 256x256 para cada red, lr 5e-4, gamma 0.8, minilotes de 64, 10 pasadas y
-    768 pasos por lote (allí 6 entornos x 128 pasos; aquí 1 entorno x 768). Lo que ese ejemplo no fija,
-    con los valores del tema (pág. 70), que son también los de SB3: clip_epsilon 0.2 y lambda 0.95.
+    Valores por defecto: los del ejemplo oficial de HighwayEnv para PPO (6 entornos x 128 pasos = 768
+    por lote; aquí 1 entorno x 768), con clip_epsilon 0.2 y lambda 0.95 del tema.
     """
     def __init__(self, environment, params={}, test_environment=None):
         self.env = environment
-        # entorno de test aparte, por lo mismo que en DQNAgent (semillas fijas y recompensa original)
+        # entorno de test aparte, como en DQNAgent
         self.test_env = test_environment if test_environment is not None else environment
         # hiperparámetros
         self.gamma = params.get('gamma', 0.8)
@@ -152,24 +128,19 @@ class PPOAgent:
         self.n_epochs = params.get('n_epochs', 10)                 # K: pasadas sobre cada lote
         self.clip_epsilon = params.get('clip_epsilon', 0.2)        # recorte de rho a [1 - eps, 1 + eps]
         self.lam = params.get('lam', 0.95)                         # lambda de GAE
-        # dos "trucos" de estabilidad de SB3 (stable_baselines3/ppo/ppo.py), desactivados por defecto para que
-        # los lotes anteriores al 2026-12-05 se reproduzcan igual:
-        #  - normalize_advantages: en cada minilote, A <- (A - media) / (desv + 1e-8). Así la escala del paso
-        #    del actor no depende de la escala de las recompensas, y la mitad de las acciones del minilote
-        #    se refuerzan y la otra mitad se debilitan
-        #  - max_grad_norm: si la norma del gradiente pasa de este valor, se reescala (0 = sin recorte; SB3 usa
-        #    0.5). Evita pasos enormes cuando un minilote trae ventajas o errores muy grandes
+        # dos trucos de SB3, desactivados por defecto:
+        #  - normalize_advantages: A <- (A - media) / desv en cada minilote
+        #  - max_grad_norm: recorta la norma del gradiente (0 = sin recorte; SB3 usa 0.5)
         self.normalize_advantages = params.get('normalize_advantages', False)
         self.max_grad_norm = params.get('max_grad_norm', 0)
-        # límite de pasos de entrenamiento (0 = sin límite: manda total_episodes). El ejemplo oficial
-        # cuenta pasos (total_timesteps), no episodios
+        # límite de pasos de entrenamiento (0 = sin límite, manda total_episodes)
         self.total_timesteps = params.get('total_timesteps', 0)
         self.training_tests = params.get('training_tests', (50, 10))
         self.checkpoint_every = params.get('checkpoint_every', 0)
         self.seed = params.get('seed', 0)
         np.random.seed(self.seed)
         torch.manual_seed(self.seed)
-        # el actor y el crítico, cada uno con su optimizador (págs. 42-43: dos redes, dos pérdidas)
+        # actor y crítico, cada uno con su optimizador (págs. 42-43)
         state_dim = int(np.prod(self.env.observation_space.shape))   # 25
         self.action_dim = self.env.action_space.n                     # 5
         self.policy_net = CategoricalPolicy(state_dim, self.action_dim, self.hidden_layer_sizes)
@@ -190,9 +161,8 @@ class PPOAgent:
     @torch.no_grad()
     def act(self, state, greedy=False):
         """
-        Al entrenar, la acción se SORTEA con pi(. | s): la exploración va dentro de la política, sin epsilon
-        (pág. 23). Devuelve también log pi(a | s), el denominador de rho, que se guarda en el lote.
-        En los tests (greedy=True), la acción más probable, como deterministic=True en SB3.
+        Al entrenar, la acción se sortea con pi(. | s) (no hay epsilon). En los tests (greedy=True),
+        la más probable. Devuelve también log pi(a | s) y la entropía.
         """
         state_tensor = torch.as_tensor(state, dtype=torch.float32).unsqueeze(0)
         distribution = self.policy_net.distribution(state_tensor)
@@ -200,18 +170,16 @@ class PPOAgent:
         return int(action.item()), float(distribution.log_prob(action).item()), float(distribution.entropy().item())
 
     def update(self):
-        """
-        Pasos 2 y 3 del pseudocódigo (págs. 70-72). Devuelve las pérdidas medias del actor y del crítico.
-        """
+        """Pasos 2 a 4 del pseudocódigo. Devuelve las pérdidas medias del actor y del crítico."""
         states, actions, old_log_probs, rewards, next_states, terminated, episode_end = self.buffer.tensors()
-        # 2. GAE: una sola vez y sin gradiente. V(s) y V(s') con el crítico de ANTES de las pasadas
+        # 2. GAE, una vez y sin gradiente
         with torch.no_grad():
             values = self.value_net(states)
             next_values = self.value_net(next_states)
             advantages = generalized_advantage_estimation(rewards, values, next_values, terminated,
                                                           episode_end, self.gamma, self.lam)
             value_targets = advantages + values    # y_t = A_t + V(s_t) (pág. 55)
-        # 3. K pasadas por minilotes barajados; old_log_probs, advantages y value_targets fijos
+        # 3. n_epochs pasadas por minilotes barajados
         n = len(states)
         indices = np.arange(n)
         policy_losses, value_losses = [], []
@@ -222,7 +190,7 @@ class PPOAgent:
                 policy_losses.append(self.update_actor(states[idx], actions[idx], old_log_probs[idx],
                                                        advantages[idx]))
                 value_losses.append(self.update_critic(states[idx], value_targets[idx]))
-        # 4. descartar los datos: PPO es on-policy (aproximado), el siguiente lote será de la política nueva
+        # 4. descartar los datos
         self.buffer.clear()
         return float(np.mean(policy_losses)), float(np.mean(value_losses))
 
@@ -231,7 +199,7 @@ class PPOAgent:
         Objetivo recortado (págs. 64-66 y 73): L = -media de min(rho A, clip(rho, 1 - eps, 1 + eps) A).
         """
         distribution, log_probabilities = self.policy_net(states, actions)
-        # rho = pi_theta / pi_antigua, con logaritmos: exp(log p - log q) = p / q (pág. 59)
+        # rho = pi_nueva / pi_antigua (pág. 59)
         ratio = torch.exp(log_probabilities - old_log_probs)
         if self.normalize_advantages and len(advantages) > 1:
             advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
@@ -257,12 +225,8 @@ class PPOAgent:
 
     def train(self, total_episodes, checkpoint_prefix=None):
         """
-        Bucle de entrenamiento por episodios, como DQNAgent.train (mismas medidas, tests inline y copias),
-        pero el aprendizaje no va por pasos sino por lotes: cada n_steps pasos se llama a update().
-        Un lote puede empezar en un episodio y acabar en otro: no importa, GAE lo tiene en cuenta.
-        Si total_timesteps > 0, se para al llegar a ese número de pasos (al acabar el episodio en curso).
-        En lugar de epsilon se guarda la ENTROPÍA media de la política en el episodio: mide cuánto
-        explora (log 5 = 1.61 si las 5 acciones son igual de probables; 0 si siempre elige la misma).
+        Bucle de entrenamiento como DQNAgent.train, pero se aprende cada n_steps pasos (update).
+        En vez de epsilon se guarda la entropía media de la política (cuánto explora).
         """
         train_results = {'episode': [], 'total_reward': [], 'steps': [], 'crashed': [],
                          'mean_speed': [], 'entropy': [], 'loss': [], 'value_loss': []}
@@ -271,18 +235,16 @@ class PPOAgent:
         total_steps = 0
         pbar = tqdm(range(total_episodes), desc='Entrenando PPO', colour='green')
         for episode in pbar:
-            # tráfico de entrenamiento: 1000 + seed, como en DQNAgent (nunca coincide con el de los tests)
             seed = 1000 + self.seed if episode == 0 else None
             state, info = self.env.reset(seed=seed)
             total_reward, speeds, entropies, policy_losses, value_losses = 0, [], [], [], []
             while True:
                 total_steps += 1
-                # 1. recoger: sortear la acción con la política actual y guardar log pi(a | s)
+                # 1. recoger
                 action, log_prob, entropy = self.act(state)
                 next_state, reward, terminated, truncated, info = self.env.step(action)
                 self.buffer.store(state, action, log_prob, reward, next_state, terminated,
                                   terminated or truncated)
-                # cada n_steps pasos, aprender del lote (pasos 2-4)
                 if len(self.buffer) == self.n_steps:
                     policy_loss, value_loss = self.update()
                     policy_losses.append(policy_loss)
@@ -299,7 +261,6 @@ class PPOAgent:
             train_results['crashed'].append(bool(info['crashed']))
             train_results['mean_speed'].append(float(np.mean(speeds)))
             train_results['entropy'].append(float(np.mean(entropies)))
-            # pérdidas de las actualizaciones hechas en este episodio (None si no hubo ninguna)
             train_results['loss'].append(float(np.mean(policy_losses)) if policy_losses else None)
             train_results['value_loss'].append(float(np.mean(value_losses)) if value_losses else None)
             test_summary = self.inline_test(episode)
@@ -317,7 +278,7 @@ class PPOAgent:
         return {'train': train_results, 'inline_test': inline_test_results}
 
     def test(self, total_episodes, print_info=True, first_seed=0):
-        """El mismo examen que DQNAgent.test: episodio i con la semilla first_seed + i, política voraz."""
+        """Como DQNAgent.test: política voraz, episodio i con la semilla first_seed + i."""
         results = {'total_reward': [], 'steps': [], 'crashed': [], 'mean_speed': []}
         for episode in range(first_seed, first_seed + total_episodes):
             state, info = self.test_env.reset(seed=episode)
@@ -338,7 +299,7 @@ class PPOAgent:
         return results
 
     def inline_test(self, episode):
-        """Igual que DQNAgent.inline_test: cada training_tests[0] episodios, training_tests[1] de test."""
+        """Igual que DQNAgent.inline_test."""
         if episode % self.training_tests[0] == 0:
             results = self.test(total_episodes=self.training_tests[1], print_info=False)
             summary = {'episode': episode,
@@ -354,7 +315,7 @@ class PPOAgent:
         return None
 
     def save_model(self, filename):
-        """Guarda las dos redes (pesos) y su tamaño, como DQNAgent.save_model."""
+        """Guarda los pesos de las dos redes y su tamaño."""
         folder = os.path.dirname(filename)
         if folder:
             os.makedirs(folder, exist_ok=True)
@@ -363,7 +324,7 @@ class PPOAgent:
                    filename)
 
     def read_model(self, filename):
-        """Carga las dos redes guardadas con save_model (para hacer tests, no para seguir entrenando)."""
+        """Carga las dos redes guardadas con save_model (solo para hacer tests)."""
         checkpoint = torch.load(filename)
         self.hidden_layer_sizes = tuple(checkpoint['hidden_layer_sizes'])
         state_dim = int(np.prod(self.env.observation_space.shape))
