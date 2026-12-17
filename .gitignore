@@ -14,3 +14,7 @@ results/models/checkpoints/
 # Borradores de la memoria y figuras descartadas (no se publican)
 memoria/memoria_borrador.*
 results/heatmap_gamma_epsilon_min.png
+
+# Memoria y propuesta: se entregan aparte, el repo es solo la implementación
+memoria/
+propuesta_highway/

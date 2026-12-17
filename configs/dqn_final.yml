@@ -8,7 +8,6 @@
 # se les pasa el nombre de la sección (leen todos los ficheros de configs/):
 #     python highway_train.py batch            (entrenar)
 #     python highway_evaluate.py batch         (evaluar los modelos guardados)
-#     python highway_train.py --lista          (ver todas las secciones)
 #
 # Partes de una sección de entrenamiento:
 #   base:            otra sección de la que parte (coge sus hiperparámetros y su entrenamiento);

@@ -1,0 +1,3 @@
+# La página de resultados la genera plot_results_html.py: no cuenta como código del repo
+# (si no, GitHub dice que el repo es ~95 % HTML)
+*.html linguist-generated=true

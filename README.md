@@ -7,7 +7,7 @@ Un agente aprende a conducir por una autopista de tres carriles con tráfico (`h
 - **DQN**, con las variantes **Double DQN** y **Dueling DQN** (`agents/dqn.py`).
 - **PPO** (`agents/ppo.py`).
 - **Q-learning tabular** con el estado discretizado (`agents/qlearning.py`).
-- **Baselines**: política aleatoria, política fija (siempre IDLE) y conductor humano.
+- **Baselines**: política aleatoria y política fija (siempre IDLE).
 
 Como referencia, también se entrenan el DQN y el PPO de Stable-Baselines3 con la configuración oficial de HighwayEnv.
 
@@ -38,10 +38,9 @@ highway_evaluate.py  evalúa los modelos guardados (política voraz, 100 episodi
 highway_test.py      ver conducir a un modelo en una ventana
 highway_baselines.py baselines aleatorio, fijo y humano
 highway_sb3.py       DQN y PPO de Stable-Baselines3, como referencia
-plot_memoria.py      figuras de la memoria (memoria/figuras/)
+plot_figuras.py      figuras de los resultados (results/figuras/)
 plot_results_html.py página web con todos los entrenamientos
-memoria/             borrador de la memoria y sus figuras
-results/             resultados en crudo (.json), modelos y análisis
+results/             resultados: entrenamientos, modelos, evaluaciones y figuras (ver results/README.md)
 ```
 
 ## Configuración de los experimentos
@@ -73,17 +72,16 @@ Partes de una sección:
 
 ## Reproducir los experimentos
 
-Todos los comandos se ejecutan desde la carpeta del repositorio. A los de entrenar y evaluar se les pasa el nombre de la sección (los scripts leen todos los ficheros de `configs/`).
+Todos los comandos se ejecutan desde la carpeta del repositorio. A los de entrenar y evaluar se les pasa el nombre de la sección (los scripts leen todos los ficheros de `configs/`). Cuántos entrenamientos van a la vez y cuántos episodios tiene el test son constantes al principio de `highway_train.py` y `highway_evaluate.py` (`PROCESOS`, `TEST_EPISODES`).
 
 ```
-python highway_train.py --lista                   # las secciones que hay
 python highway_baselines.py                       # baselines aleatorio y fijo
 python highway_train.py dqn_final                 # DQN final, 3 semillas
 python highway_evaluate.py dqn_final              # evaluación de la fase final
-python highway_train.py batch -p 9                # un barrido, 9 entrenamientos a la vez
-python highway_evaluate.py batch --curva          # todas las copias, no solo la fase final
+python highway_train.py batch                    # un barrido (6 entrenamientos a la vez)
+python highway_evaluate.py batch curva           # todas las copias, no solo la fase final
 python highway_sb3.py sb3_dqn                     # DQN de Stable-Baselines3
-python plot_memoria.py                            # figuras de la memoria
+python plot_figuras.py                            # figuras de los resultados
 python plot_results_html.py                       # página con todos los entrenamientos
 python highway_test.py oficial_HighwayEnv_10000ep # verlo conducir
 ```
@@ -94,7 +92,7 @@ Cada entrenamiento guarda en `results/`:
 - un `.json` con todo lo medido durante el entrenamiento y el test final, y su figura (`train/`);
 - el log (`logs/`).
 
-La evaluación guarda sus resultados en `results/analisis/<sección>.json`.
+La evaluación guarda sus resultados en `results/analisis/<sección>.json`. Las copias intermedias y los logs no se suben al repositorio (ocupan mucho): para repetir una evaluación hay que volver a entrenar.
 
 **Semillas.** Cada entrenamiento fija las de NumPy y PyTorch con su semilla (`seed`). El tráfico de entrenamiento usa las semillas 1000 + `seed` y el de test, siempre las 0-99, las mismas para todos los métodos y baselines.
 
@@ -124,6 +122,12 @@ La evaluación guarda sus resultados en `results/analisis/<sección>.json`.
 | recompensa | gamma_velocidad | γ alto × más peso a la velocidad |
 | observacion | ve_detras | ver los coches de detrás |
 | observacion | 6_coches | más coches en la observación |
+
+## Resultados
+
+El DQN final (10 000 episodios, 3 semillas, fase final de las copias 7000-10 000 probada en 100 episodios) consigue un retorno de 25,73 ± 0,14 con un 15,8 % de episodios con choque, por delante de Dueling DQN y Double + Dueling DQN. El detalle de cada carpeta y de cada fichero de evaluación está en [`results/README.md`](results/README.md).
+
+La memoria del trabajo se entrega aparte y no está en este repositorio.
 
 ## Uso de IA
 

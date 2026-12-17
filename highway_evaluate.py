@@ -3,11 +3,11 @@
     con la política voraz (epsilon = 0) en 100 episodios (semillas 0-99, las del test final y los baselines)
     y con la recompensa ORIGINAL, aunque se entrenara con otra (env_config, castigos).
         python highway_evaluate.py dqn_final
-        python highway_evaluate.py batch --curva
+        python highway_evaluate.py batch curva
     Qué modelos se prueban:
       - si el experimento guardó copias (checkpoint_every), las de 'evaluacion: copias' de la sección: la "fase
         final". Se promedian varias copias porque una sola depende mucho de en qué episodio se cortó;
-        con --curva, todas las copias (la curva de aprendizaje medida con 100 episodios);
+        con "curva", todas las copias (la curva de aprendizaje medida con 100 episodios);
       - si no, el modelo final de cada semilla (results/models).
     Además de retorno, choques y velocidad, mide el % de pasos con cambio de carril y con SLOWER, y
     clasifica cada choque (quién cambiaba de carril, si el otro coche estaba en la observación).
@@ -17,7 +17,6 @@ import os
 import sys
 import glob
 import json
-import argparse
 from collections import Counter
 from multiprocessing import Pool
 import numpy as np
@@ -31,6 +30,8 @@ from highway_train import load_config, experiment_settings, observation_settings
 
 # acciones: 0 LANE_LEFT, 1 IDLE, 2 LANE_RIGHT, 3 FASTER, 4 SLOWER
 LANE_LEFT, LANE_RIGHT, SLOWER = 0, 2, 4
+PROCESOS = 8          # modelos que se evalúan a la vez
+TEST_EPISODES = 100   # episodios voraces por modelo (semillas 0-99, las mismas que los baselines)
 
 
 def find_models(exp_name, seed):
@@ -108,8 +109,8 @@ def classify_crash(environment, action):
     return other, kind
 
 
-def evaluate_model(job, total_episodes=100):
-    """100 episodios voraces de un modelo. Se ejecuta en un proceso aparte."""
+def evaluate_model(job, total_episodes=TEST_EPISODES):
+    """Episodios voraces de un modelo. Se ejecuta en un proceso aparte."""
     exp_name, seed, episode, path, see_behind, vehicles_count = job
     torch.set_num_threads(1)
     environment = gym.make('highway-fast-v0', config=observation_settings(see_behind, vehicles_count))
@@ -171,13 +172,13 @@ def print_report(name, rows, final_episodes):
         print(f"    {n:4d} ({100 * n / len(crashes):4.1f} %)  {kind}  | en la observación: {seen}/{n}")
 
 
-def evaluate_config(section, curve=False, episodes_override=None, processes=8):
+def evaluate_config(section, curve=False):
     config = load_config(section)
     jobs, final_episodes = [], {}
     for experiment in config['experimentos']:
         params, training = experiment_settings(config, experiment)
         name = experiment['exp_name']
-        final_episodes[name] = episodes_override or training.get('evaluacion', config['evaluacion']).get('copias', [])
+        final_episodes[name] = training.get('evaluacion', config['evaluacion']).get('copias', [])
         for seed in training['semillas']:
             models = find_models(name, seed)
             if not models:
@@ -186,8 +187,8 @@ def evaluate_config(section, curve=False, episodes_override=None, processes=8):
                 if curve or episode is None or episode in final_episodes[name]:
                     jobs.append((name, seed, episode, path, params.get('see_behind', False),
                                  params.get('vehicles_count', 5)))
-    print(f"{section}: {len(jobs)} modelos, 100 episodios cada uno, {processes} a la vez", flush=True)
-    with Pool(processes) as pool:
+    print(f"{section}: {len(jobs)} modelos, {TEST_EPISODES} episodios cada uno, {PROCESOS} a la vez", flush=True)
+    with Pool(PROCESOS) as pool:
         results = pool.map(evaluate_model, jobs)
 
     os.makedirs("results/analisis", exist_ok=True)
@@ -203,11 +204,7 @@ def evaluate_config(section, curve=False, episodes_override=None, processes=8):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding='utf-8')
-    parser = argparse.ArgumentParser(description="Evalúa (política voraz, 100 episodios) los modelos de una sección de configs/")
-    parser.add_argument('seccion', nargs='?', default='dqn_final', help="sección de configs/ (por defecto dqn_final)")
-    parser.add_argument('--curva', action='store_true', help="evaluar todas las copias, no solo la fase final")
-    parser.add_argument('--copias', type=int, nargs='+', default=None,
-                        help="episodios de las copias de la fase final (por defecto, los de la sección)")
-    parser.add_argument('-p', '--procesos', type=int, default=8, help="modelos a la vez (por defecto 8)")
-    args = parser.parse_args()
-    evaluate_config(args.seccion, args.curva, args.copias, args.procesos)
+    # argumentos: la sección de configs/ (por defecto, el DQN final) y, si se añade "curva",
+    # se evalúan todas las copias (la curva de aprendizaje) y no solo las de la fase final
+    section = sys.argv[1] if len(sys.argv) > 1 else 'dqn_final'
+    evaluate_config(section, curve='curva' in sys.argv[2:])

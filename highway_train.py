@@ -2,9 +2,7 @@
     Entrena los experimentos de una sección de la configuración (configs/*.yml), como lunar_lander_train.py y
     lunar_lander_train_multi.py de la práctica, pero sin hiperparámetros escritos en el código:
         python highway_train.py dqn_final
-        python highway_train.py batch --procesos 12
-        python highway_train.py batch --solo "batch 64 8000ep"
-        python highway_train.py --lista           (las secciones que hay)
+        python highway_train.py batch
     Cada experimento de la sección se entrena con cada una de sus semillas, varios a la vez (un proceso cada uno).
     Al terminar cada entrenamiento:
       1. guarda el modelo y los resultados (results/models y results/train),
@@ -15,7 +13,6 @@
 """
 import os
 os.environ.setdefault("MPLBACKEND", "Agg")  # las figuras se guardan en archivo, sin abrir ventanas
-import argparse
 import datetime
 import glob
 import json
@@ -37,6 +34,8 @@ from highway_baselines import print_summary
 AGENTS = {'dqn': DQNAgent, 'ppo': PPOAgent, 'qlearning': QLearningAgent}
 # claves de un experimento que no son hiperparámetros del agente, sino de cómo se entrena o se evalúa
 CONFIG_DIR = 'configs'
+PROCESOS = 6          # entrenamientos a la vez: el portátil tiene 8 núcleos y se dejan 2 libres
+TEST_EPISODES = 100   # episodios del test final (semillas 0-99, las mismas que los baselines)
 TRAINING_KEYS = ('total_episodes', 'epsilon_min_episode', 'checkpoint_every', 'semillas', 'evaluacion')
 
 
@@ -203,14 +202,6 @@ def load_config(name, all_config=None):
     return config
 
 
-def list_sections():
-    """Las secciones de la configuración con su primer experimento, para no tener que abrir los ficheros."""
-    for name, section in read_config_file().items():
-        experiments = section.get('experimentos', [])
-        what = f"{len(experiments)} experimento(s): {experiments[0]['exp_name']}..." if experiments else ''
-        print(f"  {name:22s} {what}")
-
-
 def experiment_settings(config, experiment):
     """
     Junta, para un experimento del YAML, los hiperparámetros del agente (params) y cómo se entrena
@@ -227,12 +218,10 @@ def experiment_settings(config, experiment):
     return params, training
 
 
-def make_jobs(config, only=None):
-    """Una tarea (experimento, semilla) por entrenamiento. only: entrenar solo el experimento con ese nombre."""
+def make_jobs(config):
+    """Una tarea (experimento, semilla) por entrenamiento."""
     jobs = []
     for experiment in config['experimentos']:
-        if only and experiment['exp_name'] != only:
-            continue
         params, training = experiment_settings(config, experiment)
         # lo que cambia en este experimento (se guarda en el .json para reconocerlo en las tablas)
         changes = {k: v for k, v in experiment.items() if k not in TRAINING_KEYS and k != 'exp_name'}
@@ -275,8 +264,8 @@ def train_one(exp_name, params, total_episodes, changes, show_plot=False):
     results = agent.train(total_episodes=total_episodes,
                           checkpoint_prefix=f"results/models/checkpoints/{start_string}_{file_name}")
 
-    # test final: 100 episodios con las semillas 0-99, los mismos que los baselines
-    test_results = agent.test(total_episodes=100, print_info=False)
+    # test final: con las semillas 0-99, las mismas que los baselines
+    test_results = agent.test(total_episodes=TEST_EPISODES, print_info=False)
     print()
     print_summary(params.get('agent', 'dqn').upper(), test_results)
     baselines = load_baselines()
@@ -320,17 +309,11 @@ def run_job(job):
     return f"{exp_name} (semilla {params['seed']}): {(time.time() - start) / 60:.1f} min"
 
 
-def train_config(name, processes=None, only=None):
-    jobs = make_jobs(load_config(name), only)
-    # por defecto, 6 a la vez: el portátil tiene 8 núcleos y se dejan 2 libres (caben hasta 12 en 16 GB de RAM)
-    processes = processes or min(len(jobs), 6)
+def train_config(name):
+    jobs = make_jobs(load_config(name))
+    processes = min(len(jobs), PROCESOS)
     print(f"{name}: {len(jobs)} entrenamientos, {processes} a la vez. "
           f"El detalle de cada uno, en results/logs/")
-    if processes == 1:
-        # uno detrás de otro, en este mismo proceso y con la salida por pantalla
-        for exp_name, params, total_episodes, changes in jobs:
-            train_one(exp_name, params, total_episodes, changes)
-        return
     with multiprocessing.Pool(processes) as pool:
         # imap_unordered: va devolviendo cada entrenamiento según termina
         for message in tqdm(pool.imap_unordered(run_job, jobs), total=len(jobs),
@@ -340,14 +323,6 @@ def train_config(name, processes=None, only=None):
 
 if __name__ == "__main__":
     # en Windows, todo lo que lanza procesos tiene que ir dentro de este if
-    parser = argparse.ArgumentParser(description="Entrena los experimentos de una sección de configs/")
-    parser.add_argument('seccion', nargs='?', default='dqn_final', help="sección de configs/ (por defecto dqn_final)")
-    parser.add_argument('--lista', action='store_true', help="ver las secciones de configs/")
-    parser.add_argument('-p', '--procesos', type=int, default=None,
-                        help="entrenamientos a la vez (por defecto, hasta 6; 1 = por pantalla)")
-    parser.add_argument('--solo', default=None, help="entrenar solo el experimento con este exp_name")
-    args = parser.parse_args()
-    if args.lista:
-        list_sections()
-    else:
-        train_config(args.seccion, args.procesos, args.solo)
+    # el único argumento es la sección de configs/ que se entrena (por defecto, el DQN final)
+    section = sys.argv[1] if len(sys.argv) > 1 else 'dqn_final'
+    train_config(section)
